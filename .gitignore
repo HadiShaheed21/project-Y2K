@@ -1,0 +1,70 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/.next-*/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sql.gz
+*.backup
+*.bak
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Supabase local metadata
+supabase/.temp/
+supabase/.branches/
+/.vercel/
+
+# Historical, client-specific runbooks and staging fixtures are not part of this preview.
+/docs/
+/supabase/tests/stage6_fixture_setup.staging.sql
+/supabase/tests/stage6_fixture_setup.staging.review.sql
+/supabase/tests/stage6_authorization_rollback.template.sql
+/supabase/tests/stage6_fixture_setup.template.sql
+/public/image/
+/desktop-review.png
+/mobile-review.png
+/y2k-*-full.png
+/fix_search.py

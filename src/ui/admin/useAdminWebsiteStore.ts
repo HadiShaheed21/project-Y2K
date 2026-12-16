@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { localAdminRepository, type AdminStoreData } from '@/lib/admin-repository';
+import type { AdminStoreData } from '@/lib/admin-repository';
 import { getRemoteCmsMode, loadRemoteAdminStore } from '@/app/admin/cms-actions';
 
 /** Load one explicit data source; a failed remote load never falls back silently. */
@@ -14,14 +14,15 @@ export function useAdminWebsiteStore() {
     void (async () => {
       try {
         const remote = await getRemoteCmsMode();
-        const data = remote ? await loadRemoteAdminStore() : localAdminRepository.read();
-        if (active) { setStore(data); setMode(remote ? 'remote' : 'local'); }
+        if (!remote) throw new Error('Configure the independent Project Y2K Supabase connection before using the CMS.');
+        const data = await loadRemoteAdminStore();
+        if (active) { setStore(data); setMode('remote'); }
       } catch (reason) {
         if (active) { setError(reason instanceof Error ? reason.message : 'Could not load CMS data.'); setMode('error'); }
       }
     })();
     return () => { active = false; };
   }, []);
-  const refresh = async () => { if (mode === 'remote') setStore(await loadRemoteAdminStore()); else setStore(localAdminRepository.read()); };
+  const refresh = async () => { setStore(await loadRemoteAdminStore()); };
   return { store, mode, error, refresh };
 }

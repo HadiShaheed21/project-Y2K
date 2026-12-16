@@ -6,6 +6,7 @@ import CmsProductDetail from './CmsProductDetail';
 import { isSupabaseStorefrontEnabled } from '@/lib/storefront-data-source';
 import { readPublicCmsSnapshot } from '@/lib/supabase/cms/repository';
 import { createClient } from '@supabase/supabase-js';
+import { getSupabasePublicConfig } from '@/lib/supabase/config';
 
 export const instant = false;
 
@@ -49,7 +50,7 @@ export default async function ProductDetailPage({
   // Public RLS hides disabled variants, so an empty public list does not prove
   // that a product has no variants. Only inspect a publicly visible product.
   let variantAvailability: 'local' | 'available' | 'unavailable' = 'local';
-  if (isSupabaseStorefrontEnabled()) {
+  if (isSupabaseStorefrontEnabled() && (process.env.NODE_ENV !== 'development' || getSupabasePublicConfig())) {
     variantAvailability = 'unavailable';
     try {
       const snapshot = await readPublicCmsSnapshot();

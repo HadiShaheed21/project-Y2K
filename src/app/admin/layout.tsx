@@ -1,24 +1,18 @@
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
-import { Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { getAdminAuthorization } from '@/lib/supabase/admin-auth';
 import { signOutAdmin } from '@/app/(admin-auth)/admin/login/actions';
 
-function AdminAuthFallback() {
-  return <main className="min-h-screen bg-slate-50" aria-busy="true" />;
-}
+export const instant = false;
 
-export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<AdminAuthFallback />}><AuthorizedAdminLayout>{children}</AuthorizedAdminLayout></Suspense>;
-}
-
-async function AuthorizedAdminLayout({ children }: { children: ReactNode }) {
+export default async function AdminLayout({ children }: { children: ReactNode }) {
   // Supabase JWT verification evaluates expiry and its JWK cache against time.
   // Keep that request/time-dependent work out of the Cache Components shell.
   await connection();
   const authorization = await getAdminAuthorization();
   if (authorization.status !== 'authorized') {
-    redirect('/admin/request-access');
+    redirect('/admin/login');
   }
 
   return (

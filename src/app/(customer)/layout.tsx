@@ -11,6 +11,7 @@ import { createSeedStore } from '@/lib/admin-repository';
 import { mapCmsSnapshotToLocalShape } from '@/lib/supabase/cms/mappers';
 import { readPublicCmsSnapshot } from '@/lib/supabase/cms/repository';
 import { getSupabasePublicConfig } from '@/lib/supabase/config';
+import { createDevelopmentCatalog } from '@/lib/development-catalog';
 
 export const instant = false;
 
@@ -34,14 +35,16 @@ export default async function CustomerLayout({
   // keeps the unconfigured starter screen renderable before setup.
   let initialStore = createSeedStore();
   if (getSupabasePublicConfig()) initialStore = mapCmsSnapshotToLocalShape(await readPublicCmsSnapshot());
+  else if (process.env.NODE_ENV === 'development') initialStore = createDevelopmentCatalog();
 
   return (
     <CartProvider>
       <WishlistProvider>
         <StorefrontDataProvider initialStore={initialStore}>
         <I18nProvider locale={locale}>
-          <div className="min-h-full flex flex-col bg-white text-slate-900">
+          <div className="customer-shell min-h-screen flex flex-col bg-white text-slate-900">
             <Navbar />
+            {process.env.NODE_ENV === 'development' && !getSupabasePublicConfig() && <div className="preview-notice">DEVELOPMENT PREVIEW · Illustrative products and prices · No orders accepted</div>}
             <main className="flex-1">{children}</main>
             <Footer />
           </div>

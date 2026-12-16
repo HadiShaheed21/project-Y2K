@@ -18,6 +18,7 @@ const deps = {
   '@/context/WishlistContext': { WishlistProvider: provider },
   '@/context/StorefrontDataContext': { StorefrontDataProvider: provider },
   '@/lib/admin-repository': { createSeedStore: () => seed },
+  '@/lib/development-catalog': { createDevelopmentCatalog: () => ({ products: [{ id: 'preview-only' }] }) },
   '@/lib/supabase/config': { getSupabasePublicConfig: () => remote ? { url: 'https://example.test' } : null },
   '@/lib/storefront-data-source': { isSupabaseStorefrontEnabled: () => remote },
   '@/lib/supabase/cms/mappers': { mapCmsSnapshotToLocalShape: snapshot => snapshot },
@@ -42,4 +43,14 @@ test('an empty Supabase catalog remains empty and local mode remains available',
   remote = false;
   props = providerProps(await layout({ children: null }));
   assert.equal(props.initialStore, seed);
+});
+
+test('illustrative catalog is used only in development without a database', async () => {
+  const previous = process.env.NODE_ENV;
+  remote = false;
+  process.env.NODE_ENV = 'development';
+  assert.equal(providerProps(await layout({ children: null })).initialStore.products[0].id, 'preview-only');
+  process.env.NODE_ENV = 'production';
+  assert.equal(providerProps(await layout({ children: null })).initialStore, seed);
+  if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous;
 });

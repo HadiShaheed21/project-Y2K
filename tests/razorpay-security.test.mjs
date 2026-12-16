@@ -1,0 +1,37 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { createHmac } from 'node:crypto';
+import fs from 'node:fs';
+import ts from 'typescript';
+const require = createRequire(import.meta.url);
+const source=fs.readFileSync('src/lib/payments/razorpay.ts','utf8');
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+const mod={exports:{}}; new Function('require','module','exports',js)(require,mod,mod.exports);
+const {getRazorpayTestConfig,verifyCheckoutSignature,verifyWebhookSignature}=mod.exports;
+const hmac=(data,secret)=>createHmac('sha256',secret).update(data).digest('hex');
+test('configuration fails closed for missing, live or invalid credentials',()=>{
+ assert.equal(getRazorpayTestConfig({}),null);
+ assert.equal(getRazorpayTestConfig({RAZORPAY_MODE:'live',RAZORPAY_KEY_ID:'rzp_test_a',RAZORPAY_KEY_SECRET:'secret',RAZORPAY_WEBHOOK_SECRET:'hook'}),null);
+ assert.equal(getRazorpayTestConfig({RAZORPAY_KEY_ID:'rzp_live_a',RAZORPAY_KEY_SECRET:'secret',RAZORPAY_WEBHOOK_SECRET:'hook'}),null);
+ assert.equal(getRazorpayTestConfig({RAZORPAY_KEY_ID:'rzp_test_a',RAZORPAY_KEY_SECRET:'secret',RAZORPAY_WEBHOOK_SECRET:'hook'}).keyId,'rzp_test_a');
+});
+test('checkout verification uses the trusted order id and rejects tampering',()=>{
+ const signature=hmac('order_123|pay_456','secret');
+ assert.equal(verifyCheckoutSignature('order_123','pay_456',signature,'secret'),true);
+ assert.equal(verifyCheckoutSignature('order_999','pay_456',signature,'secret'),false);
+ assert.equal(verifyCheckoutSignature('order_123','pay_456','bad','secret'),false);
+});
+test('webhook verification checks exact raw bytes',()=>{
+ const raw=Buffer.from('{"a":1}');const signature=hmac(raw,'hook');
+ assert.equal(verifyWebhookSignature(raw,signature,'hook'),true);
+ assert.equal(verifyWebhookSignature(Buffer.from('{ "a":1}'),signature,'hook'),false);
+ assert.equal(verifyWebhookSignature(raw,signature,'wrong'),false);
+});
+test('unimplemented payment routes return retryable unavailable responses',async()=>{
+ for (const file of ['src/app/api/checkout/create-order/route.ts','src/app/api/payments/razorpay/verify/route.ts','src/app/api/webhooks/razorpay/route.ts']) {
+  const output=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+  const route={exports:{}};new Function('require','module','exports',output)(require,route,route.exports);
+  assert.equal((await route.exports.POST()).status,503);
+ }
+});

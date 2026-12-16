@@ -23,7 +23,7 @@ async function requireCmsOwner() {
 }
 
 function requireAtomicProductionSupport() {
-  if (cmsTarget() === 'production') throw new Error('This operation is disabled in production until atomic CMS transactions are available.');
+  if (cmsTarget() === 'production') throw new Error('This operation is disabled until an atomic transaction is available.');
 }
 
 export async function loadRemoteAdminStore() {
@@ -116,7 +116,6 @@ export async function saveRemoteStoreSettings(settings: StoreSettings, whatsappN
 
 export async function saveRemoteHomepageSection(section: HomepageSection): Promise<void> {
   const client = await requireCmsOwner();
-  requireAtomicProductionSupport();
   const { error } = await client.from('homepage_sections').upsert({ section_key: section.id, enabled: section.visible, display_order: section.displayOrder, title_en: section.titleEn ?? '', title_ar: section.titleAr ?? '', subtitle_en: section.subtitleEn ?? '', subtitle_ar: section.subtitleAr ?? '', max_products: section.maxProducts ?? null, theme: section.theme ?? 'default' }, { onConflict: 'section_key' });
   if (error) throw new Error('Could not save the homepage section to Supabase.');
   revalidatePath('/');
@@ -133,7 +132,6 @@ export async function saveRemoteBanner(banner: AdminBanner): Promise<void> {
 
 export async function saveRemoteNavigation(category: AdminCategory): Promise<void> {
   const client = await requireCmsOwner();
-  requireAtomicProductionSupport();
   const destination = category.navDestination || `/categories/${category.id}`;
   if (!destination.startsWith('/') || destination.startsWith('//') || destination.includes('\\') || !(destination === '/products' || destination === '/search' || destination === '/categories' || /^\/categories\/[a-z0-9-]+$/.test(destination))) throw new Error('Choose a supported internal destination.');
   const { data: remoteCategory, error: categoryError } = await client.from('categories').select('id').eq('legacy_id', category.id).maybeSingle();
@@ -274,7 +272,6 @@ export async function deleteRemoteCategory(categoryLegacyId: string, replacement
 
 export async function saveRemoteHomepageProducts(sectionKey: HomepageSection['id'], productLegacyIds: string[]): Promise<void> {
   const client = await requireCmsOwner();
-  requireAtomicProductionSupport();
   const { data: section } = await client.from('homepage_sections').select('id').eq('section_key', sectionKey).maybeSingle();
   if (!section) throw new Error('Save the homepage section before selecting products.');
   const { data: products, error: productsError } = productLegacyIds.length ? await client.from('products').select('id,legacy_id,status').in('legacy_id', productLegacyIds) : { data: [], error: null };

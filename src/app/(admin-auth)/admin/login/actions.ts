@@ -51,7 +51,7 @@ function safeAdminDestination(
   }
 
   if (
-    value.startsWith('/admin') &&
+    (value === '/admin' || value.startsWith('/admin/') || value.startsWith('/admin?')) &&
     !value.startsWith('//') &&
     !value.includes('\\')
   ) {
@@ -196,7 +196,7 @@ export async function signOutAdmin(): Promise<void> {
 
     await supabase.auth.signOut();
   } finally {
-    redirect('/admin/request-access');
+    redirect('/admin/login');
   }
 }
 

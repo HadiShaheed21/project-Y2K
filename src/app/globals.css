@@ -111,6 +111,7 @@ body {
 .studio-statement { padding: 25px 4% 30px; background: #1900d4; color: #fff; }
 .studio-statement-meta,.studio-statement-bottom { display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
 .studio-statement h2 { padding: 70px 0; font-size: clamp(55px, 10vw, 155px); line-height: .83; font-weight: 900; letter-spacing: -.075em; }
+.collection-number { color: #2100df !important; font-size: 9px !important; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
 .studio-statement h2 span { color: transparent; -webkit-text-stroke: 1.5px #fff; }
 .studio-statement-bottom a { padding-bottom: 8px; border-bottom: 1px solid #fff; }
 .studio-statement-bottom a span { font-size: 18px; padding-left: 14px; }
@@ -145,6 +146,69 @@ body {
   .studio-collection .editorial-empty small { font-size: 9px; }
 }
 @media(prefers-reduced-motion:reduce) { .shop-home *, .product-tile *, .shop-nav *, .mobile-dock * { transition: none !important; animation: none !important; } }
+
+/* The official logo remains artwork; the licensed display face echoes its stance in editorial type. */
+.customer-shell .campaign-caption p,
+.customer-shell .shop-heading h2,
+.customer-shell .studio-statement h2,
+.customer-shell .visit h2,
+.customer-shell .collection-toolbar h1,
+.customer-shell .interior-heading h1,
+.customer-shell .info-copy h1,
+.customer-shell .editorial-empty p {
+  font-family: var(--font-y2k-display), Impact, sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .015em;
+  line-height: .95;
+}
+.customer-shell .shop-heading h2,
+.customer-shell .visit h2,
+.customer-shell .collection-toolbar h1,
+.customer-shell .interior-heading h1,
+.customer-shell .info-copy h1 {
+  color: #20242d;
+  background: linear-gradient(165deg, #080a0e 5%, #737d8d 42%, #161b25 70%, #080a0e 95%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.customer-shell .campaign-caption p {
+  color: #f5f8ff;
+  background: linear-gradient(180deg, #fff 5%, #d9e1ee 48%, #8c99a9 90%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: clamp(34px, 5vw, 78px);
+  max-width: 700px;
+}
+.customer-shell .studio-statement h2 {
+  color: #e3e9f2;
+  background: linear-gradient(165deg, #fff 8%, #b5c0ce 31%, #f8fbff 52%, #8291a5 77%, #e7edf5 96%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.customer-shell .studio-statement h2 span {
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.5px #c7d1df;
+}
+.customer-shell .shop-heading h2 { font-size: clamp(35px, 3.5vw, 58px); }
+.customer-shell .visit h2 { font-size: clamp(39px, 4vw, 66px); }
+.customer-shell .collection-toolbar h1,
+.customer-shell .interior-heading h1 { font-size: clamp(38px, 4vw, 64px); }
+.customer-shell .campaign-caption small,
+.customer-shell .studio-statement-meta,
+.customer-shell .studio-statement-bottom,
+.customer-shell .collection-number,
+.customer-shell .detail-label,
+.customer-shell .interior-heading p { text-transform: uppercase; letter-spacing: .19em; }
+@media (max-width: 767px) {
+  .customer-shell .campaign-caption p { font-size: clamp(32px, 10vw, 54px); max-width: 90vw; }
+  .customer-shell .shop-heading h2 { font-size: clamp(32px, 8vw, 45px); }
+  .customer-shell .studio-statement h2 { letter-spacing: -.02em; }
+}
 
 /* Shared internal storefront surfaces */
 .customer-shell{--ink:#111;--muted:#666;--accent:#1900d4;--border:#e5e5e5;color:var(--ink)}

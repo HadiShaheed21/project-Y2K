@@ -5,7 +5,7 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: 'Search — PROJECT Y2K',
-  description: 'Search for electronics and gadgets in Kuwait',
+  description: 'Search Project Y2K watches, accessories and streetwear',
 };
 
 export default function SearchLayout({ children }: { children: ReactNode }) {

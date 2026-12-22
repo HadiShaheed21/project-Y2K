@@ -1,6 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { toInrPaise } from '@/lib/currency';
 
 export interface RazorpayTestConfig { keyId: string; keySecret: string; webhookSecret: string }
+
+/** Razorpay receives whole paise for INR amounts. Live payments remain disabled. */
+export function toRazorpayPaise(amountInr: number): number { return toInrPaise(amountInr); }
 
 /** Never permit live keys or implicit live-mode fallback. This function is server-only. */
 export function getRazorpayTestConfig(env: NodeJS.ProcessEnv = process.env): RazorpayTestConfig | null {

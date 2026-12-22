@@ -67,7 +67,7 @@
     "contact_text": "هاتفنا: Contact the store\nالبريد: ",
     "categories": "الفئات",
     "delivery": "التوصيل",
-    "delivery_text": "ن delivering across Kuwait. Free delivery on orders over 20.000 KD.estimated delivery 3-5 days.",
+    "delivery_text": "يتم تأكيد توفر التوصيل ورسومه عند إتمام الطلب.",
     "store": "المتجر",
     "support": "الدعم",
     "social_links": "روابط التواصل الاجتماعي",
@@ -75,7 +75,7 @@
   },
   "homepage": {
     "announcement": "توصيل لجميع أنحاء الكويت | عروض خاصة لك",
-    "announcement_tag": "توصيل مجاني للطلبات فوق 20.000 د.ك",
+    "announcement_tag": "قطع نادرة • إصدارات محدودة",
     "hero_title": "عروض كبيرة. أسعار أفضل.",
     "hero_subtitle": "اكتشف الإلكترونيات والأدوات والاحتياجات اليومية في جميع أنحاء الكويت.",
     "hero_cta": "تسوق الآن",

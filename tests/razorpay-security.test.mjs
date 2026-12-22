@@ -7,14 +7,20 @@ import ts from 'typescript';
 const require = createRequire(import.meta.url);
 const source=fs.readFileSync('src/lib/payments/razorpay.ts','utf8');
 const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
-const mod={exports:{}}; new Function('require','module','exports',js)(require,mod,mod.exports);
-const {getRazorpayTestConfig,verifyCheckoutSignature,verifyWebhookSignature}=mod.exports;
+const localRequire=(id)=>id==='@/lib/currency'?{toInrPaise:(amount)=>{if(!Number.isFinite(amount)||amount<0)throw new Error('INR amount must be a non-negative number.');return Math.round((amount+Number.EPSILON)*100);}}:require(id);
+const mod={exports:{}}; new Function('require','module','exports',js)(localRequire,mod,mod.exports);
+const {getRazorpayTestConfig,verifyCheckoutSignature,verifyWebhookSignature,toRazorpayPaise}=mod.exports;
 const hmac=(data,secret)=>createHmac('sha256',secret).update(data).digest('hex');
 test('configuration fails closed for missing, live or invalid credentials',()=>{
  assert.equal(getRazorpayTestConfig({}),null);
  assert.equal(getRazorpayTestConfig({RAZORPAY_MODE:'live',RAZORPAY_KEY_ID:'rzp_test_a',RAZORPAY_KEY_SECRET:'secret',RAZORPAY_WEBHOOK_SECRET:'hook'}),null);
  assert.equal(getRazorpayTestConfig({RAZORPAY_KEY_ID:'rzp_live_a',RAZORPAY_KEY_SECRET:'secret',RAZORPAY_WEBHOOK_SECRET:'hook'}),null);
  assert.equal(getRazorpayTestConfig({RAZORPAY_KEY_ID:'rzp_test_a',RAZORPAY_KEY_SECRET:'secret',RAZORPAY_WEBHOOK_SECRET:'hook'}).keyId,'rzp_test_a');
+});
+test('INR amounts are converted to integer paise without floating-point drift',()=>{
+ assert.equal(toRazorpayPaise(1499),149900);
+ assert.equal(toRazorpayPaise(0.1+0.2),30);
+ assert.throws(()=>toRazorpayPaise(-1),/non-negative/);
 });
 test('checkout verification uses the trusted order id and rejects tampering',()=>{
  const signature=hmac('order_123|pay_456','secret');

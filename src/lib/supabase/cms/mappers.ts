@@ -6,14 +6,14 @@ const fallbackImage = '';
 export function toKwdNumber(value: KwdNumeric | null): number {
   if (value === null) return 0;
   const parsed = Number(value);
-  if (!Number.isFinite(parsed)) throw new Error(`Invalid KWD value: ${value}`);
+  if (!Number.isFinite(parsed)) throw new Error(`Invalid INR value: ${value}`);
   return parsed;
 }
 
 /** Converts local numeric values to a database-safe numeric(10,3) string. */
 export function toKwdNumeric(value: number | string): KwdNumeric {
   const parsed = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed >= 10_000_000) throw new Error('KWD values must be between 0.000 and 9999999.999.');
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed >= 10_000_000) throw new Error('INR amounts must be between 0.00 and 9999999.99.');
   return parsed.toFixed(3);
 }
 

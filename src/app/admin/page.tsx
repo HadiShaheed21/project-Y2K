@@ -65,6 +65,7 @@ export default function AdminPage() {
   };
   const nav: Array<[View, string, typeof LayoutDashboard]> = [['overview', 'Overview', LayoutDashboard], ['products', 'Products', Package], ['categories', 'Categories', Tags], ['settings', 'Store settings', Settings]];
   const websiteTools = [
+    { href: '/admin/orders', label: 'Orders & payments', detail: 'Customer orders and payment status', Icon: Package },
     { href: '/admin/website/homepage', label: 'Homepage sections', detail: 'Sections, merchandising and themes', Icon: LayoutTemplate },
     { href: '/admin/website/banners', label: 'Banners & promotions', detail: 'Campaign content and artwork', Icon: Image },
     { href: '/admin/website/navigation', label: 'Navigation', detail: 'Header, mobile and footer categories', Icon: Menu },

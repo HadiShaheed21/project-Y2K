@@ -65,6 +65,7 @@ export function mapCmsSnapshotToLocalShape(snapshot: CmsPublicSnapshot | CmsAdmi
     const arabic = translationFor(snapshot.translations, product.id, 'ar');
     const variants: AdminVariant[] = snapshot.variants.filter((variant) => variant.product_id === product.id).map((variant) => ({
       id: variant.legacy_variant_id || variant.id,
+      remoteId: variant.id,
       nameEn: variant.name_en || undefined,
       nameAr: variant.name_ar || undefined,
       attributes: variant.attributes,
@@ -83,6 +84,7 @@ export function mapCmsSnapshotToLocalShape(snapshot: CmsPublicSnapshot | CmsAdmi
       .map((document) => ({ mediaId: productMediaUrl(product.id, document.media_asset_id, true), label: document.label_en }));
     return {
       id: product.legacy_id || product.id,
+      remoteId: product.id,
       remoteRevision: product.cms_revision,
       slug: product.slug,
       categoryId: product.category_id ? categoryIds.get(product.category_id) || product.category_id : '',

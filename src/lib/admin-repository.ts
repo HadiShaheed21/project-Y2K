@@ -3,6 +3,7 @@ import type { Category } from '@/services/categories';
 
 export interface AdminVariant {
   id: string;
+  remoteId?: string;
   nameEn?: string;
   nameAr?: string;
   attributes: Record<string, string>;
@@ -14,6 +15,7 @@ export interface AdminVariant {
 }
 
 export interface AdminProduct extends Product {
+  remoteId?: string;
   remoteRevision?: number;
   removedVariantIds?: string[];
   slug: string;

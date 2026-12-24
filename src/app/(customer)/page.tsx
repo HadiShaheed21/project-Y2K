@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useStorefrontData } from '@/context/StorefrontDataContext';
 import { useI18n } from '@/lib/i18n';
 import { ProductCard } from '@/ui/products/ProductCard';
@@ -43,6 +44,19 @@ export default function HomePage() {
 
   return (
     <div className="shop-home">
+      <section className="landing-hero" aria-label="Project Y2K storefront">
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/images/landing/project-y2k-storefront-mobile.jpg" />
+          <Image
+            src="/images/landing/project-y2k-storefront-desktop.jpg"
+            alt="Project Y2K store in South Beach, Calicut"
+            width={2048}
+            height={1152}
+            sizes="100vw"
+            priority
+          />
+        </picture>
+      </section>
       {section('All Products', products, '/products')}
       {section('Watch Archive', products.filter(product => product.categoryId === 'watches'), '/search?category=watches')}
       {section('New Arrivals', products.filter(product => product.isNew), '/search?sort=newest')}

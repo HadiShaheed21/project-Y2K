@@ -3,14 +3,16 @@ import type { AdminProduct } from './admin-repository';
 
 /** Reject stale, tampered, unavailable, or over-stocked cart lines. */
 export function validateOrderCatalog(items: CartItem[], products: AdminProduct[], productIdsWithVariants: Set<string>): CartItem[] | null {
+  void productIdsWithVariants;
   const totals = new Map<string, number>();
   const validated: CartItem[] = [];
   for (const item of items) {
     if (!item || typeof item.productId !== 'string' || typeof item.price !== 'number' || !Number.isFinite(item.price) || !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 10000 || (item.variantId !== undefined && typeof item.variantId !== 'string')) return null;
-    const product = products.find((candidate) => candidate.id === item.productId && candidate.active);
+    const product = products.find((candidate) => (candidate.id === item.productId || candidate.remoteId === item.productId) && candidate.active);
     if (!product) return null;
-    const variant = (product.variants ?? []).find((candidate) => candidate.id === item.variantId && candidate.active);
-    if ((productIdsWithVariants.has(product.id) && !variant) || (!productIdsWithVariants.has(product.id) && item.variantId)) return null;
+    const variant = (product.variants ?? []).find((candidate) => (candidate.id === item.variantId || candidate.remoteId === item.variantId) && candidate.active);
+    const hasVariants = (product.variants ?? []).length > 0;
+    if ((hasVariants && !variant) || (!hasVariants && item.variantId)) return null;
     const price = product.price + (variant?.priceAdjustment ?? 0);
     const stock = variant?.stock ?? product.stock;
     if (!Number.isFinite(price) || price < 0 || Math.round(item.price * 1000) !== Math.round(price * 1000)) return null;

@@ -34,10 +34,21 @@ test('webhook verification checks exact raw bytes',()=>{
  assert.equal(verifyWebhookSignature(Buffer.from('{ "a":1}'),signature,'hook'),false);
  assert.equal(verifyWebhookSignature(raw,signature,'wrong'),false);
 });
-test('unimplemented payment routes return retryable unavailable responses',async()=>{
+test('payment routes fail closed when test credentials are unavailable',async()=>{
  for (const file of ['src/app/api/checkout/create-order/route.ts','src/app/api/payments/razorpay/verify/route.ts','src/app/api/webhooks/razorpay/route.ts']) {
   const output=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
-  const route={exports:{}};new Function('require','module','exports',output)(require,route,route.exports);
+  class PaymentConfigurationError extends Error {}
+  const routeRequire=(id)=>{
+   if(id==='@/lib/payments/server') return {PaymentConfigurationError,getPaymentConfig:()=>{throw new PaymentConfigurationError('missing test credentials')},getPaymentServiceClient:()=>{throw new Error('not reached')},basicAuth:()=>''};
+   if(id==='@/lib/supabase/cms/repository') return {readPublicCmsSnapshot:async()=>({})};
+   if(id==='@/lib/supabase/cms/mappers') return {mapCmsSnapshotToLocalShape:()=>({products:[]})};
+   if(id==='@/lib/validate-order-catalog') return {validateOrderCatalog:()=>null};
+   if(id==='@/lib/currency') return {toInrPaise:(amount)=>Math.round(amount*100)};
+   if(id==='@/lib/supabase/server') return {createClient:async()=>({auth:{getUser:async()=>({data:{user:null}})}})};
+   if(id==='@/lib/payments/razorpay') return {verifyCheckoutSignature:()=>false,verifyWebhookSignature:()=>false};
+   return require(id);
+  };
+  const route={exports:{}};new Function('require','module','exports',output)(routeRequire,route,route.exports);
   assert.equal((await route.exports.POST()).status,503);
  }
 });

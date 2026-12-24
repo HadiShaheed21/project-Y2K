@@ -67,3 +67,6 @@ alter table public.payment_webhook_events enable row level security;
 alter table public.inventory_reservations enable row level security;
 alter table public.payment_refunds enable row level security;
 revoke all on public.checkout_orders, public.checkout_order_items, public.payment_attempts, public.payment_webhook_events, public.inventory_reservations, public.payment_refunds from public, anon, authenticated;
+-- Customers can see their own order summary. All order and payment writes remain server-only.
+grant select on public.checkout_orders to authenticated;
+create policy "customers read own orders" on public.checkout_orders for select to authenticated using (customer_id = auth.uid());

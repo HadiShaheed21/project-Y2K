@@ -110,10 +110,10 @@ export default function CheckoutPage() {
     });
     const orderData = await createOrder.json() as { error?: string; keyId?: string; orderId?: string; reference?: string; amount?: number; currency?: string };
     if (!createOrder.ok || !orderData.keyId || !orderData.orderId || !orderData.amount) {
-      setNotice(orderData.error === 'test_payment_not_configured'
-        ? 'Test payments are not configured yet. Add the approved Razorpay test credentials on the server.'
+      setNotice(orderData.error === 'payment_not_configured'
+        ? 'Online payments are temporarily unavailable. Please try again later.'
         : orderData.error === 'payment_provider_unavailable' || orderData.error === 'payment_provider_invalid'
-          ? 'Razorpay rejected the test configuration. No payment was started.'
+          ? 'The payment provider could not accept this order. No payment was started.'
           : 'We could not create the order. Your bag was not charged.');
       setBusy(false);
       return;

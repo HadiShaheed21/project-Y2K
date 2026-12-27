@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     if (reconciliationError) return Response.json({ error: 'payment_reconciliation_unavailable' }, { status: 503 });
     return Response.json({ reference: order.reference, status: 'paid' });
   } catch (error) {
-    if (error instanceof PaymentConfigurationError) return Response.json({ error: 'test_payment_not_configured' }, { status: 503 });
+    if (error instanceof PaymentConfigurationError) return Response.json({ error: 'payment_not_configured' }, { status: 503 });
     return Response.json({ error: 'payment_verification_unavailable' }, { status: 503 });
   }
 }

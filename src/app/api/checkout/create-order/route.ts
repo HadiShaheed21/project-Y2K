@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     }
     return Response.json({ keyId: config.keyId, orderId: razorpayOrder.id, reference: orderReference, amount: totalPaise, currency: 'INR' });
   } catch (error) {
-    if (error instanceof PaymentConfigurationError) return Response.json({ error: 'test_payment_not_configured' }, { status: 503 });
+    if (error instanceof PaymentConfigurationError) return Response.json({ error: 'payment_not_configured' }, { status: 503 });
     if (error instanceof Error && error.message === 'catalog_changed') return Response.json({ error: 'catalog_changed' }, { status: 409 });
     return Response.json({ error: 'order_unavailable' }, { status: 503 });
   }

@@ -27,13 +27,14 @@ export async function POST(request: Request) {
     const payment = await providerResponse.json() as { order_id?: string; amount?: number; currency?: string; status?: string };
     if (payment.order_id !== body.razorpay_order_id || payment.amount !== Number(order.total_paise) || payment.currency !== 'INR') return Response.json({ error: 'payment_mismatch' }, { status: 400 });
     if (payment.status !== 'captured') {
-      await service.from('payment_attempts').update({ provider_payment_id: body.razorpay_payment_id, status: payment.status === 'failed' ? 'failed' : 'authorized' }).eq('id', attempt.id);
+      if (payment.status === 'failed') {
+        const { error } = await service.rpc('finalize_payment_transactional', { p_attempt_id: attempt.id, p_order_id: order.id, p_payment_id: body.razorpay_payment_id, p_outcome: 'failed', p_amount_paise: payment.amount, p_currency: payment.currency });
+        if (error) return Response.json({ error: 'payment_reconciliation_unavailable' }, { status: 503 });
+      }
       return Response.json({ error: payment.status === 'failed' ? 'payment_failed' : 'payment_not_captured' }, { status: 409 });
     }
-    await service.from('payment_attempts').update({ provider_payment_id: body.razorpay_payment_id, status: 'captured' }).eq('id', attempt.id);
-    await service.from('checkout_orders').update({ payment_status: 'paid', fulfilment_status: 'processing' }).eq('id', order.id);
-    const { data: orderItems } = await service.from('checkout_order_items').select('id').eq('order_id', order.id);
-    await service.from('inventory_reservations').update({ status: 'allocated' }).in('order_item_id', orderItems?.map(item => item.id) || []);
+    const { error: reconciliationError } = await service.rpc('finalize_payment_transactional', { p_attempt_id: attempt.id, p_order_id: order.id, p_payment_id: body.razorpay_payment_id, p_outcome: 'captured', p_amount_paise: payment.amount, p_currency: payment.currency });
+    if (reconciliationError) return Response.json({ error: 'payment_reconciliation_unavailable' }, { status: 503 });
     return Response.json({ reference: order.reference, status: 'paid' });
   } catch (error) {
     if (error instanceof PaymentConfigurationError) return Response.json({ error: 'test_payment_not_configured' }, { status: 503 });

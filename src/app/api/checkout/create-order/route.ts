@@ -20,6 +20,10 @@ function cleanDetails(value: unknown) {
 
 export async function POST(request: Request) {
   try {
+    const serverClient = await createClient();
+    const { data: { user }, error: authError } = await serverClient.auth.getUser();
+    if (authError || !user || user.is_anonymous) return Response.json({ error: 'login_required' }, { status: 401 });
+    const customerId = user.id;
     const config = getPaymentConfig();
     const body = await request.json() as { items?: CartItem[]; delivery?: unknown; idempotencyKey?: unknown };
     const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey : '';
@@ -31,9 +35,6 @@ export async function POST(request: Request) {
     const store = mapCmsSnapshotToLocalShape(snapshot);
     const validated = validateOrderCatalog(body.items, store.products, new Set());
     if (!validated) return Response.json({ error: 'catalog_changed' }, { status: 409 });
-    const serverClient = await createClient();
-    const { data: { user } } = await serverClient.auth.getUser();
-    const customerId = user?.id || null;
     const subtotalPaise = toInrPaise(validated.reduce((sum, item) => sum + item.price * item.quantity, 0));
     const configuredDelivery = Number(process.env.CHECKOUT_SHIPPING_PAISE || 0);
     const deliveryPaise = Number.isSafeInteger(configuredDelivery) && configuredDelivery >= 0 ? configuredDelivery : 0;
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
     const reference = 'PY2K-' + Date.now().toString(36).toUpperCase() + '-' + randomBytes(4).toString('hex').toUpperCase();
     const service = getPaymentServiceClient();
     const { data: created, error: createError } = await service.rpc('create_checkout_order_transactional', {
-      p_reference: reference, p_customer_id: customerId, p_guest_access_token_hash: sha256(guestToken), p_idempotency_key_hash: sha256(idempotencyKey), p_delivery_details: delivery, p_lines: lines, p_subtotal_paise: subtotalPaise, p_delivery_paise: deliveryPaise, p_discount_paise: 0, p_tax_paise: 0, p_total_paise: totalPaise, p_reservation_expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      p_reference: reference, p_customer_id: customerId, p_guest_access_token_hash: sha256(guestToken), p_idempotency_key_hash: sha256(customerId + ':' + idempotencyKey), p_delivery_details: delivery, p_lines: lines, p_subtotal_paise: subtotalPaise, p_delivery_paise: deliveryPaise, p_discount_paise: 0, p_tax_paise: 0, p_total_paise: totalPaise, p_reservation_expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
     });
     if (createError || !Array.isArray(created) || !created[0]?.order_id) return Response.json({ error: 'order_unavailable' }, { status: 503 });
     const orderId = created[0].order_id as string;
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
       if (concurrentAttempt?.provider_order_id) return Response.json({ keyId: config.keyId, orderId: concurrentAttempt.provider_order_id, reference: orderReference, amount: totalPaise, currency: 'INR' });
       return Response.json({ error: 'payment_attempt_unavailable' }, { status: 503 });
     }
-    return Response.json({ keyId: config.keyId, orderId: razorpayOrder.id, reference: orderReference, amount: totalPaise, currency: 'INR', guestAccessToken: customerId ? undefined : guestToken });
+    return Response.json({ keyId: config.keyId, orderId: razorpayOrder.id, reference: orderReference, amount: totalPaise, currency: 'INR' });
   } catch (error) {
     if (error instanceof PaymentConfigurationError) return Response.json({ error: 'test_payment_not_configured' }, { status: 503 });
     if (error instanceof Error && error.message === 'catalog_changed') return Response.json({ error: 'catalog_changed' }, { status: 409 });

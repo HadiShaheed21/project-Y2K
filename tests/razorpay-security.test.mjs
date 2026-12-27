@@ -44,7 +44,7 @@ test('payment routes fail closed when test credentials are unavailable',async()=
    if(id==='@/lib/supabase/cms/mappers') return {mapCmsSnapshotToLocalShape:()=>({products:[]})};
    if(id==='@/lib/validate-order-catalog') return {validateOrderCatalog:()=>null};
    if(id==='@/lib/currency') return {toInrPaise:(amount)=>Math.round(amount*100)};
-   if(id==='@/lib/supabase/server') return {createClient:async()=>({auth:{getUser:async()=>({data:{user:null}})}})};
+   if(id==='@/lib/supabase/server') return {createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'test-customer',is_anonymous:false}}})}})};
    if(id==='@/lib/payments/razorpay') return {verifyCheckoutSignature:()=>false,verifyWebhookSignature:()=>false};
    return require(id);
   };

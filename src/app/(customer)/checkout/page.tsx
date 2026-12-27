@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useCart } from '@/context/CartContext';
 import { useStorefrontData } from '@/context/StorefrontDataContext';
@@ -25,6 +26,7 @@ export default function CheckoutPage() {
   const { items } = useCart();
   const { products } = useStorefrontData();
   const { locale } = useI18n();
+  const router = useRouter();
   const [notice, setNotice] = useState('');
   const [signedIn, setSignedIn] = useState(false);
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
@@ -71,6 +73,10 @@ export default function CheckoutPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!signedIn) {
+      router.replace(`/${locale}/account/login?next=/${locale}/checkout`);
+      return;
+    }
     if (!validatedItems || busy) return;
     setBusy(true); setNotice('');
     const validation = await fetch('/api/checkout/validate', {
@@ -102,7 +108,7 @@ export default function CheckoutPage() {
         delivery: { ...address, email },
       }),
     });
-    const orderData = await createOrder.json() as { error?: string; keyId?: string; orderId?: string; reference?: string; amount?: number; currency?: string; guestAccessToken?: string };
+    const orderData = await createOrder.json() as { error?: string; keyId?: string; orderId?: string; reference?: string; amount?: number; currency?: string };
     if (!createOrder.ok || !orderData.keyId || !orderData.orderId || !orderData.amount) {
       setNotice(orderData.error === 'test_payment_not_configured'
         ? 'Test payments are not configured yet. Add the approved Razorpay test credentials on the server.'
@@ -135,7 +141,7 @@ export default function CheckoutPage() {
       name: 'PROJECT Y2K', description: 'Project Y2K order ' + orderData.reference, order_id: orderData.orderId,
       prefill: { name: address.recipient_name, email, contact: address.phone },
       handler: async response => {
-        const verify = await fetch('/api/payments/razorpay/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...response, guestAccessToken: orderData.guestAccessToken }) });
+        const verify = await fetch('/api/payments/razorpay/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(response) });
         const result = await verify.json() as { reference?: string };
         window.location.href = result.reference ? '/' + locale + '/checkout/confirmation?reference=' + encodeURIComponent(result.reference) : '/' + locale + '/checkout';
       },
@@ -154,7 +160,7 @@ export default function CheckoutPage() {
       {!items.length ? <section className="brand-empty"><h2>YOUR BAG IS EMPTY.</h2><p>Find something worth keeping.</p><Link href={'/' + locale + '/products'}>Explore the collection ↗</Link></section> : <div className="checkout-layout">
         <form onSubmit={submit}>
           <p className="checkout-notice">Razorpay test checkout is available when approved server credentials are configured. Live payments remain disabled. <Link className="interior-link" href={'/' + locale + '/returns'}>View Returns &amp; Exchanges policy ↗</Link></p>
-          {!signedIn && <p>Have an account? <Link className="interior-link" href={'/' + locale + '/account/login?next=/' + locale + '/checkout'}>Sign in to use saved addresses ↗</Link></p>}
+          {!signedIn && <p role="status">Sign in is required before checkout. <Link className="interior-link" href={'/' + locale + '/account/login?next=/' + locale + '/checkout'}>Sign in to continue ↗</Link></p>}
           <h2>Delivery details</h2>
           {signedIn && addresses.length > 0 && <label>Saved address<select value={selectedAddressId} onChange={event => chooseAddress(event.target.value)}><option value="">Enter a new address</option>{addresses.map(item => <option key={item.id} value={item.id}>{item.label} · {item.city}</option>)}</select></label>}
           <label>Full name<input required autoComplete="name" value={address.recipient_name} onChange={event => setAddress({ ...address, recipient_name: event.target.value })} /></label>
@@ -164,7 +170,7 @@ export default function CheckoutPage() {
           <label>Landmark <span className="checkout-optional">Optional</span><input autoComplete="address-line2" value={address.address_line_2} onChange={event => setAddress({ ...address, address_line_2: event.target.value })} /></label>
           <div className="checkout-form-row"><label>City<input required autoComplete="address-level2" value={address.city} onChange={event => setAddress({ ...address, city: event.target.value })} /></label><label>State<input required autoComplete="address-level1" value={address.state} onChange={event => setAddress({ ...address, state: event.target.value })} /></label><label>PIN code<input required pattern="[0-9]{6}" inputMode="numeric" autoComplete="postal-code" value={address.postal_code} onChange={event => setAddress({ ...address, postal_code: event.target.value })} /></label></div>
           {signedIn && <label className="checkout-check"><input type="checkbox" checked={saveAddress} onChange={event => setSaveAddress(event.target.checked)} /> Save this address for next time</label>}
-          <button className="interior-button" disabled={!validatedItems || busy}>{busy ? 'Preparing secure checkout…' : 'Continue to Razorpay test checkout'}</button>
+          <button className="interior-button" disabled={!validatedItems || busy || !signedIn}>{busy ? 'Preparing secure checkout…' : signedIn ? 'Continue to Razorpay test checkout' : 'Sign in to checkout'}</button>
           {notice && <p role="status" className="checkout-feedback">{notice}</p>}
         </form>
         <aside className="bag-summary checkout-summary"><h2>Your selection</h2>{validatedItems?.map(item => <div key={item.productId + ':' + (item.variantId || '')}><span className="checkout-item"><span className="checkout-thumb"><ManagedImage src={item.image} alt={item.name} fill sizes="56px" className="object-contain" /></span><span>{item.name} × {item.quantity}{item.attributes && <small>{Object.values(item.attributes).join(' / ')}</small>}</span></span><strong>{formatInr(item.price * item.quantity)}</strong></div>)}<div><span>Subtotal</span><strong>{formatInr(subtotal)}</strong></div><div><span>Shipping</span><strong>Calculated at confirmation</strong></div><div className="checkout-total"><span>Total</span><strong>{formatInr(subtotal)}</strong></div>{!validatedItems && <p role="alert">One or more items changed or are unavailable. Return to your bag to refresh the selection.</p>}<Link href={'/' + locale + '/cart'} className="interior-link">Edit bag ↗</Link></aside>

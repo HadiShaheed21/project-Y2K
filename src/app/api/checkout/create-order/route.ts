@@ -12,8 +12,10 @@ function cleanDetails(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const details = value as Record<string, unknown>;
   const fields = ['recipient_name', 'phone', 'address_line_1', 'address_line_2', 'city', 'state', 'postal_code'];
-  if (fields.some(field => typeof details[field] !== 'string' || String(details[field]).trim().length === 0 || String(details[field]).length > 300)) return null;
-  return Object.fromEntries(fields.map(field => [field, String(details[field]).trim()]));
+  const requiredFields = fields.filter(field => field !== 'address_line_2');
+  if (requiredFields.some(field => typeof details[field] !== 'string' || String(details[field]).trim().length === 0 || String(details[field]).length > 300)) return null;
+  if (details.address_line_2 !== undefined && (typeof details.address_line_2 !== 'string' || String(details.address_line_2).length > 300)) return null;
+  return Object.fromEntries(fields.map(field => [field, typeof details[field] === 'string' ? String(details[field]).trim() : '']));
 }
 
 export async function POST(request: Request) {

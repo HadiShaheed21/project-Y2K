@@ -6,6 +6,7 @@ import { allProducts } from './products';
 
 export interface DemoProduct {
   id: string;
+  remoteId?: string;
   slug: string;
   nameEn: string;
   nameAr: string;
@@ -23,6 +24,7 @@ export interface DemoProduct {
   badgeLabel?: string;
   variants?: {
     id: string;
+    remoteId?: string;
     attributes: Record<string, string>;
     priceAdjustment: number;
     stock: number;

@@ -35,6 +35,7 @@ export default function CmsProductDetail({
   const product: DemoProduct | undefined = cmsProduct
     ? {
         id: cmsProduct.id,
+        remoteId: cmsProduct.remoteId,
         slug: cmsProduct.slug || cmsProduct.id,
         nameEn: cmsProduct.nameEn,
         nameAr: cmsProduct.nameAr,
@@ -56,6 +57,7 @@ export default function CmsProductDetail({
           ?.filter((variant) => variant.active !== false)
           .map((variant) => ({
             id: variant.id,
+            remoteId: variant.remoteId,
             attributes: Object.fromEntries(
               Object.entries(variant.attributes ?? {}).map(
                 ([key, value]) => [key, String(value)]
@@ -72,11 +74,14 @@ export default function CmsProductDetail({
   }
 
   return (
-    <ProductDetailClient
-      product={product}
-      initialVariantId={initialVariantId}
-      variantAvailability={variantAvailability}
-    />
+    <>
+      <ProductDetailClient
+        product={product}
+        initialVariantId={initialVariantId}
+        variantAvailability={variantAvailability}
+      />
+      <p className="product-policy-link"><Link href="/en/returns">Returns &amp; Exchanges ↗</Link></p>
+    </>
   );
 }
 

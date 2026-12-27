@@ -18,7 +18,9 @@ export function HeroSection({ t, locale, banner }: HeroSectionProps) {
   const destination = banner?.destination || '/products';
   const [mobile, setMobile] = useState(false);
   useEffect(() => { const media = window.matchMedia('(max-width: 640px)'); const sync = () => setMobile(media.matches); sync(); media.addEventListener('change', sync); return () => media.removeEventListener('change', sync); }, []);
-  const image = mobile ? banner?.mobileImage || banner?.desktopImage || '/images/kdeals-hero-electronics.png' : banner?.desktopImage || '/images/kdeals-hero-electronics.png';
+  const image = mobile
+    ? banner?.mobileImage || banner?.desktopImage || '/images/y2k/lifestyle.jpg'
+    : banner?.desktopImage || '/images/y2k/watch-alt.jpg';
   return (
     <section className="bg-slate-50 pb-6 pt-4 sm:pb-10 sm:pt-7">
       <div className="container">

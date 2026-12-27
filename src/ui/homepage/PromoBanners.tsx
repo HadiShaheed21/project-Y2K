@@ -15,7 +15,7 @@ export function PromoBanners({ t, promotions, locale }: PromoBannersProps) {
           {promotions.map((promo) => (
             <Link key={promo.id} href={`/${locale}${promo.destination || '/products'}`} className="relative block aspect-[4/3] rounded-2xl overflow-hidden group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600">
               <Image
-                src={promo.desktopImage || promo.image || '/images/kdeals-hero-electronics.png'}
+                src={promo.desktopImage || promo.image || '/images/y2k/lifestyle.jpg'}
                 alt={locale === 'ar' && promo.titleAr ? promo.titleAr : promo.titleEn}
                 fill
                 sizes="800px"

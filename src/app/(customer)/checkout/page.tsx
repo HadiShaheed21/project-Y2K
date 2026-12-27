@@ -106,21 +106,31 @@ export default function CheckoutPage() {
     if (!createOrder.ok || !orderData.keyId || !orderData.orderId || !orderData.amount) {
       setNotice(orderData.error === 'test_payment_not_configured'
         ? 'Test payments are not configured yet. Add the approved Razorpay test credentials on the server.'
-        : 'We could not create the order. Your bag was not charged.');
+        : orderData.error === 'payment_provider_unavailable' || orderData.error === 'payment_provider_invalid'
+          ? 'Razorpay rejected the test configuration. No payment was started.'
+          : 'We could not create the order. Your bag was not charged.');
       setBusy(false);
       return;
     }
-    if (!window.Razorpay) {
-      await new Promise<void>((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('payment_script_unavailable'));
-        document.body.appendChild(script);
-      }).catch(() => undefined);
-    }
+    if (!window.Razorpay) await new Promise<void>((resolve, reject) => {
+      const existingScript = document.querySelector<HTMLScriptElement>('script[data-razorpay-checkout]');
+      if (existingScript) {
+        existingScript.addEventListener('load', () => resolve(), { once: true });
+        existingScript.addEventListener('error', () => reject(new Error('payment_script_unavailable')), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.dataset.razorpayCheckout = 'true';
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('payment_script_unavailable'));
+      document.body.appendChild(script);
+    }).catch(() => undefined);
     if (!window.Razorpay) { setNotice('Razorpay Checkout could not load. No payment was started.'); setBusy(false); return; }
-    const checkout = new window.Razorpay({
+    let checkout: InstanceType<NonNullable<Window['Razorpay']>>;
+    try {
+      checkout = new window.Razorpay({
       key: orderData.keyId, amount: orderData.amount, currency: orderData.currency || 'INR',
       name: 'PROJECT Y2K', description: 'Project Y2K order ' + orderData.reference, order_id: orderData.orderId,
       prefill: { name: address.recipient_name, email, contact: address.phone },
@@ -129,9 +139,13 @@ export default function CheckoutPage() {
         const result = await verify.json() as { reference?: string };
         window.location.href = result.reference ? '/' + locale + '/checkout/confirmation?reference=' + encodeURIComponent(result.reference) : '/' + locale + '/checkout';
       },
-    });
-    checkout.on('payment.failed', () => { setNotice('Payment failed or was cancelled. Your reserved stock will be released.'); setBusy(false); });
-    checkout.open();
+      });
+      checkout.on('payment.failed', () => { setNotice('Payment failed or was cancelled. Your reserved stock will be released.'); setBusy(false); });
+      checkout.open();
+    } catch {
+      setNotice('Razorpay Checkout could not be initialized. No payment was started.');
+      setBusy(false);
+    }
   }
 
   return (
@@ -139,7 +153,7 @@ export default function CheckoutPage() {
       <header className="interior-heading"><div><p>PROJECT Y2K / CHECKOUT</p><h1>Complete your order</h1></div></header>
       {!items.length ? <section className="brand-empty"><h2>YOUR BAG IS EMPTY.</h2><p>Find something worth keeping.</p><Link href={'/' + locale + '/products'}>Explore the collection ↗</Link></section> : <div className="checkout-layout">
         <form onSubmit={submit}>
-          <p className="checkout-notice">Razorpay test checkout is available when approved server credentials are configured. Live payments remain disabled.</p>
+          <p className="checkout-notice">Razorpay test checkout is available when approved server credentials are configured. Live payments remain disabled. <Link className="interior-link" href={'/' + locale + '/returns'}>View Returns &amp; Exchanges policy ↗</Link></p>
           {!signedIn && <p>Have an account? <Link className="interior-link" href={'/' + locale + '/account/login?next=/' + locale + '/checkout'}>Sign in to use saved addresses ↗</Link></p>}
           <h2>Delivery details</h2>
           {signedIn && addresses.length > 0 && <label>Saved address<select value={selectedAddressId} onChange={event => chooseAddress(event.target.value)}><option value="">Enter a new address</option>{addresses.map(item => <option key={item.id} value={item.id}>{item.label} · {item.city}</option>)}</select></label>}

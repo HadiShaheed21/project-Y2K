@@ -230,6 +230,20 @@ export async function setRemoteProductPrimary(productLegacyId: string, assetId: 
   revalidatePath('/'); revalidatePath(`/products/${productLegacyId}`);
 }
 
+export async function reorderRemoteProductMedia(productLegacyId: string, assetIds: string[]): Promise<void> {
+  const client = await requireCmsOwner();
+  const { data: product } = await client.from('products').select('id').eq('legacy_id', productLegacyId).maybeSingle();
+  if (!product || new Set(assetIds).size !== assetIds.length) throw new Error('Invalid product gallery order.');
+  const { data: existing, error: readError } = await client.from('product_media').select('media_asset_id,is_primary').eq('product_id', product.id);
+  if (readError || !existing || existing.length !== assetIds.length || existing.some((item) => !assetIds.includes(item.media_asset_id))) throw new Error('The gallery changed. Refresh before reordering.');
+  const primaryId = existing.find((item) => item.is_primary)?.media_asset_id || assetIds[0];
+  for (const [displayOrder, assetId] of assetIds.entries()) {
+    const { error } = await client.from('product_media').update({ display_order: displayOrder, is_primary: assetId === primaryId }).eq('product_id', product.id).eq('media_asset_id', assetId);
+    if (error) throw new Error('Could not save the product gallery order.');
+  }
+  revalidatePath('/'); revalidatePath(`/products/${productLegacyId}`);
+}
+
 export async function attachRemoteProductDocument(productLegacyId: string, assetId: string, labelEn: string, labelAr: string): Promise<void> {
   const client = await requireCmsOwner();
   const { data: product } = await client.from('products').select('id').eq('legacy_id', productLegacyId).maybeSingle();

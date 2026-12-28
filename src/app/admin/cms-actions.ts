@@ -201,11 +201,19 @@ export async function attachRemoteProductMedia(productLegacyId: string, assetId:
   revalidatePath('/'); revalidatePath(`/products/${productLegacyId}`);
 }
 
+async function resolveRemoteProduct(client: Awaited<ReturnType<typeof requireCmsOwner>>, identifier: string) {
+  const byLegacy = await client.from('products').select('id').eq('legacy_id', identifier).maybeSingle();
+  if (byLegacy.error) throw new Error('Could not resolve the product identifier.');
+  if (byLegacy.data) return byLegacy.data;
+  const byId = await client.from('products').select('id').eq('id', identifier).maybeSingle();
+  if (byId.error || !byId.data) throw new Error('Product was not found in Supabase.');
+  return byId.data;
+}
+
 /** Removes only the product_media association; shared Storage objects remain intact. */
 export async function removeRemoteProductMedia(productLegacyId: string, assetId: string): Promise<void> {
   const client = await requireCmsOwner();
-  const { data: product, error: productError } = await client.from('products').select('id').eq('legacy_id', productLegacyId).maybeSingle();
-  if (productError || !product) throw new Error('Product was not found in Supabase.');
+  const product = await resolveRemoteProduct(client, productLegacyId);
   const { data: existing, error: readError } = await client.from('product_media').select('media_asset_id,is_primary,display_order').eq('product_id', product.id).order('display_order', { ascending: true });
   if (readError) throw new Error('Could not load the product gallery.');
   const removed = existing?.find((item) => item.media_asset_id === assetId);
@@ -214,15 +222,17 @@ export async function removeRemoteProductMedia(productLegacyId: string, assetId:
   if (error) throw new Error('Could not remove the product image association.');
   if (removed.is_primary) {
     const next = existing?.find((item) => item.media_asset_id !== assetId);
-    if (next) await client.from('product_media').update({ is_primary: true }).eq('product_id', product.id).eq('media_asset_id', next.media_asset_id);
+    if (next) {
+      const { error: primaryError } = await client.from('product_media').update({ is_primary: true }).eq('product_id', product.id).eq('media_asset_id', next.media_asset_id);
+      if (primaryError) throw new Error('Image was removed, but the replacement primary image could not be selected. Refresh the gallery and choose a primary image.');
+    }
   }
   revalidatePath('/'); revalidatePath(`/products/${productLegacyId}`);
 }
 
 export async function setRemoteProductPrimary(productLegacyId: string, assetId: string): Promise<void> {
   const client = await requireCmsOwner();
-  const { data: product } = await client.from('products').select('id').eq('legacy_id', productLegacyId).maybeSingle();
-  if (!product) throw new Error('Product was not found in Supabase.');
+  const product = await resolveRemoteProduct(client, productLegacyId);
   const { error: clearError } = await client.from('product_media').update({ is_primary: false }).eq('product_id', product.id);
   if (clearError) throw new Error('Could not update the primary product image.');
   const { data, error } = await client.from('product_media').update({ is_primary: true }).eq('product_id', product.id).eq('media_asset_id', assetId).select('media_asset_id').maybeSingle();
@@ -232,8 +242,8 @@ export async function setRemoteProductPrimary(productLegacyId: string, assetId: 
 
 export async function reorderRemoteProductMedia(productLegacyId: string, assetIds: string[]): Promise<void> {
   const client = await requireCmsOwner();
-  const { data: product } = await client.from('products').select('id').eq('legacy_id', productLegacyId).maybeSingle();
-  if (!product || new Set(assetIds).size !== assetIds.length) throw new Error('Invalid product gallery order.');
+  const product = await resolveRemoteProduct(client, productLegacyId);
+  if (!assetIds.length || new Set(assetIds).size !== assetIds.length) throw new Error('Invalid product gallery order.');
   const { data: existing, error: readError } = await client.from('product_media').select('media_asset_id,is_primary').eq('product_id', product.id);
   if (readError || !existing || existing.length !== assetIds.length || existing.some((item) => !assetIds.includes(item.media_asset_id))) throw new Error('The gallery changed. Refresh before reordering.');
   const primaryId = existing.find((item) => item.is_primary)?.media_asset_id || assetIds[0];

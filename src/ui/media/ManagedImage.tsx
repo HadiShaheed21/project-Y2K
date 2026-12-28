@@ -68,6 +68,7 @@ export function ManagedImage({
   const isPrivateMedia =
     imageUrl.startsWith('/api/media/') ||
     imageUrl.startsWith('blob:') ||
+    imageUrl.startsWith('data:image/') ||
     imageUrl.includes('/storage/v1/object/sign/');
 
   // Preserve the browser-visible URL for private

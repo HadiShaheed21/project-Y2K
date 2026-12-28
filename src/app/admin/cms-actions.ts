@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import { getAdminAuthorization } from '@/lib/supabase/admin-auth';
 import { createClient } from '@/lib/supabase/server';
 import { getSupabasePublicConfig } from '@/lib/supabase/config';
@@ -50,9 +51,26 @@ export async function getRemoteMediaPreviews(assetIds: string[]): Promise<Record
   if (!assetIds.length) return {};
   const { data: assets, error } = await client.from('media_assets').select('id,storage_bucket,storage_path').in('id', assetIds.slice(0, 50));
   if (error) throw new Error('Could not load media previews.');
-  const entries = await Promise.all((assets ?? []).map(async (asset) => {
-    const signed = await client.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 120);
-    return signed.error || !signed.data?.signedUrl ? null : [asset.id, signed.data.signedUrl] as const;
+  const grouped = new Map<string, Array<{ id: string; storage_bucket: string; storage_path: string }>>();
+  for (const asset of assets ?? []) grouped.set(asset.storage_bucket, [...(grouped.get(asset.storage_bucket) ?? []), asset]);
+  const entries: Array<readonly [string, string]> = [];
+  await Promise.all([...grouped.entries()].map(async ([bucket, bucketAssets]) => {
+    const signed = await client.storage.from(bucket).createSignedUrls(bucketAssets.map((asset) => asset.storage_path), 120);
+    if (signed.error || !signed.data) return;
+    await Promise.all(signed.data.map(async (result, index) => {
+      if (!result.signedUrl) return;
+      try {
+        const response = await fetch(result.signedUrl, { cache: 'no-store' });
+        if (!response.ok) return;
+        const thumbnail = await sharp(Buffer.from(await response.arrayBuffer()))
+          .resize(360, 360, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 72 })
+          .toBuffer();
+        entries.push([bucketAssets[index].id, `data:image/webp;base64,${thumbnail.toString('base64')}`]);
+      } catch {
+        // A corrupt or unsupported image must not block the remaining thumbnails.
+      }
+    }));
   }));
   return Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => Boolean(entry)));
 }

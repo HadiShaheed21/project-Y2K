@@ -9,7 +9,11 @@ import { ProductCard } from '@/ui/products/ProductCard';
 export default function HomePage() {
   const { locale } = useI18n();
   const { products: catalog } = useStorefrontData();
-  const products = catalog.filter(product => product.active);
+  // The homepage intentionally has one catalog surface. Keep only published
+  // products and de-duplicate defensive snapshots by their stable id.
+  const products = Array.from(
+    new Map(catalog.filter(product => product.active).map(product => [product.id, product])).values(),
+  );
 
   const section = (title: string, items: typeof products, href: string) => {
     if (!items.length) return null;
@@ -24,7 +28,7 @@ export default function HomePage() {
           <Link href={`/${locale}${href}`}>View all ↗</Link>
         </div>
         <div className="shop-grid">
-          {items.slice(0, 6).map(product => (
+          {items.map(product => (
             <ProductCard
               key={product.id}
               image={product.image}
@@ -58,11 +62,6 @@ export default function HomePage() {
         </picture>
       </section>
       {section('All Products', products, '/products')}
-      {section('Watch Archive', products.filter(product => product.categoryId === 'watches'), '/search?category=watches')}
-      {section('New Arrivals', products.filter(product => product.isNew), '/search?sort=newest')}
-      {section('Limited Drops', products.filter(product => product.flashSale), '/search?collection=limited-drop')}
-      {section('Accessories Edit', products.filter(product => product.categoryId === 'accessories'), '/search?category=accessories')}
-      {section('Selected Streetwear', products.filter(product => product.categoryId === 'streetwear'), '/search?category=streetwear')}
     </div>
   );
 }

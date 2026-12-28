@@ -36,11 +36,25 @@ export async function getRemoteCmsMode(): Promise<boolean> {
   return cmsTarget() !== null;
 }
 
-export async function listRemoteMedia(kind: 'image' | 'document' = 'image') {
+export async function listRemoteMedia(kind: 'image' | 'document' = 'image', limit = 20, offset = 0, query = '') {
   const client = await requireCmsOwner();
-  const { data, error } = await client.from('media_assets').select('id,kind,mime_type,original_filename,alt_text,storage_bucket,storage_path,created_at').eq('kind', kind).order('created_at', { ascending: false });
+  let request = client.from('media_assets').select('id,kind,mime_type,original_filename,alt_text,storage_bucket,storage_path,created_at').eq('kind', kind).order('created_at', { ascending: false }).range(offset, offset + Math.min(limit, 50) - 1);
+  if (query.trim()) request = request.ilike('original_filename', `%${query.trim()}%`);
+  const { data, error } = await request;
   if (error) throw new Error('Could not load remote media.');
   return data ?? [];
+}
+
+export async function getRemoteMediaPreviews(assetIds: string[]): Promise<Record<string, string>> {
+  const client = await requireCmsOwner();
+  if (!assetIds.length) return {};
+  const { data: assets, error } = await client.from('media_assets').select('id,storage_bucket,storage_path').in('id', assetIds.slice(0, 50));
+  if (error) throw new Error('Could not load media previews.');
+  const entries = await Promise.all((assets ?? []).map(async (asset) => {
+    const signed = await client.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 120);
+    return signed.error || !signed.data?.signedUrl ? null : [asset.id, signed.data.signedUrl] as const;
+  }));
+  return Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => Boolean(entry)));
 }
 
 export async function getRemoteMediaPreview(assetId: string): Promise<string> {

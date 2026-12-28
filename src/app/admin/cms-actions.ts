@@ -201,6 +201,35 @@ export async function attachRemoteProductMedia(productLegacyId: string, assetId:
   revalidatePath('/'); revalidatePath(`/products/${productLegacyId}`);
 }
 
+/** Removes only the product_media association; shared Storage objects remain intact. */
+export async function removeRemoteProductMedia(productLegacyId: string, assetId: string): Promise<void> {
+  const client = await requireCmsOwner();
+  const { data: product, error: productError } = await client.from('products').select('id').eq('legacy_id', productLegacyId).maybeSingle();
+  if (productError || !product) throw new Error('Product was not found in Supabase.');
+  const { data: existing, error: readError } = await client.from('product_media').select('media_asset_id,is_primary,display_order').eq('product_id', product.id).order('display_order', { ascending: true });
+  if (readError) throw new Error('Could not load the product gallery.');
+  const removed = existing?.find((item) => item.media_asset_id === assetId);
+  if (!removed) throw new Error('That image is no longer attached to this product. Refresh and try again.');
+  const { error } = await client.from('product_media').delete().eq('product_id', product.id).eq('media_asset_id', assetId);
+  if (error) throw new Error('Could not remove the product image association.');
+  if (removed.is_primary) {
+    const next = existing?.find((item) => item.media_asset_id !== assetId);
+    if (next) await client.from('product_media').update({ is_primary: true }).eq('product_id', product.id).eq('media_asset_id', next.media_asset_id);
+  }
+  revalidatePath('/'); revalidatePath(`/products/${productLegacyId}`);
+}
+
+export async function setRemoteProductPrimary(productLegacyId: string, assetId: string): Promise<void> {
+  const client = await requireCmsOwner();
+  const { data: product } = await client.from('products').select('id').eq('legacy_id', productLegacyId).maybeSingle();
+  if (!product) throw new Error('Product was not found in Supabase.');
+  const { error: clearError } = await client.from('product_media').update({ is_primary: false }).eq('product_id', product.id);
+  if (clearError) throw new Error('Could not update the primary product image.');
+  const { data, error } = await client.from('product_media').update({ is_primary: true }).eq('product_id', product.id).eq('media_asset_id', assetId).select('media_asset_id').maybeSingle();
+  if (error || !data) throw new Error('The selected image is not attached to this product.');
+  revalidatePath('/'); revalidatePath(`/products/${productLegacyId}`);
+}
+
 export async function attachRemoteProductDocument(productLegacyId: string, assetId: string, labelEn: string, labelAr: string): Promise<void> {
   const client = await requireCmsOwner();
   const { data: product } = await client.from('products').select('id').eq('legacy_id', productLegacyId).maybeSingle();

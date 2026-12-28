@@ -15,12 +15,7 @@ export default function HomePage() {
     new Map(catalog.filter(product => product.active).map(product => [product.id, product])).values(),
   );
   const collections = categories
-    .filter(category => category.active)
-    .map(category => ({
-      category,
-      product: products.find(product => product.categoryId === category.id),
-    }))
-    .filter(entry => entry.product);
+    .filter(category => category.active && category.showOnHomepage && products.some(product => product.categoryId === category.id));
 
   const section = (items: typeof products) => {
     if (!items.length) return null;
@@ -57,10 +52,10 @@ export default function HomePage() {
         <h2 id="collection-discovery-title">THE COLLECTION</h2>
       </div>
       <div className="collection-discovery-grid">
-        {collections.map(({ category, product }, index) => (
+        {collections.map((category, index) => (
           <Link className="collection-discovery-card" key={category.id} href={`/${locale}/search?category=${encodeURIComponent(category.id)}`}>
             <div className="collection-discovery-image">
-              <Image src={product!.image} alt={`${category.titleEn} collection`} fill sizes="(max-width: 767px) 100vw, (max-width: 1100px) 50vw, 33vw" className="object-cover" />
+              {category.image ? <Image src={category.image} alt={`${category.titleEn} collection`} fill sizes="(max-width: 767px) 50vw, (max-width: 1100px) 50vw, 33vw" className="object-cover" style={{ objectPosition: category.imagePosition ?? 'center' }} /> : <div className="category-cover-placeholder">No cover image</div>}
               <span>{String(index + 1).padStart(2, '0')}</span>
             </div>
             <div className="collection-discovery-meta">

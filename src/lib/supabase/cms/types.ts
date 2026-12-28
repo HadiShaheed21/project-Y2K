@@ -16,6 +16,7 @@ export interface CmsCategoryRow {
   description_en: string;
   description_ar: string;
   image_asset_id: CmsId | null;
+  image_position?: 'top' | 'center' | 'bottom' | null;
   enabled: boolean;
   show_on_homepage: boolean;
   show_in_navigation: boolean;

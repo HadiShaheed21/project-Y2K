@@ -245,6 +245,10 @@ body {
 .collection-discovery-image img { transition: transform .45s ease; }
 .collection-discovery-card:hover .collection-discovery-image img { transform: scale(1.035); }
 .collection-discovery-image>span { position: absolute; top: 14px; left: 14px; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-shadow: 0 1px 8px #0008; }
+.category-cover-placeholder { width: 100%; height: 100%; display: grid; place-items: center; background: #ececeb; color: #8a8a86; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.category-cover-frame { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #ececeb; }
+.category-cover-frame img { transition: transform .45s ease; }
+.editorial-categories a:hover .category-cover-frame img { transform: scale(1.035); }
 .collection-discovery-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; }
 .collection-discovery-meta h3 { font-size: clamp(24px, 2.6vw, 38px); font-style: italic; font-weight: 850; letter-spacing: -.06em; text-transform: uppercase; }
 .collection-discovery-meta span { flex: none; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
@@ -264,9 +268,11 @@ body {
   .customer-shell .shop-heading h2.all-products-title { font-size: 32px; }
   .customer-shell .shop-heading p.collection-title { margin-top: 8px; font-size: 12px; letter-spacing: .1em; }
   .collection-discovery { padding-top: 40px; }
-  .collection-discovery-grid { grid-template-columns: 1fr; gap: 32px; }
+  .collection-discovery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .collection-discovery-heading { margin-bottom: 20px; }
-  .collection-discovery-meta h3 { font-size: 30px; }
+  .collection-discovery-meta { display: block; }
+  .collection-discovery-meta h3 { font-size: 22px; }
+  .collection-discovery-meta span { display: block; margin-top: 6px; font-size: 8px; }
   .customer-shell .studio-statement h2 { letter-spacing: -.02em; }
 }
 

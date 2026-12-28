@@ -44,6 +44,7 @@ export interface AdminCategory extends Category {
   navLabelEn?: string;
   navLabelAr?: string;
   navDestination?: string;
+  imagePosition?: 'top' | 'center' | 'bottom';
 }
 
 export interface AdminBanner {

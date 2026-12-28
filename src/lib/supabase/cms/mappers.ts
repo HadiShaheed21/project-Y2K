@@ -48,6 +48,7 @@ export function mapCmsSnapshotToLocalShape(snapshot: CmsPublicSnapshot | CmsAdmi
     titleEn: category.title_en,
     titleAr: category.title_ar,
     image: category.image_asset_id ? categoryMediaUrl(category.id, category.image_asset_id) : fallbackImage,
+    imagePosition: category.image_position === 'top' || category.image_position === 'bottom' ? category.image_position : 'center',
     descriptionEn: category.description_en,
     descriptionAr: category.description_ar,
     active: category.enabled,

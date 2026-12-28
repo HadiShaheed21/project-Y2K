@@ -75,6 +75,7 @@ export async function saveRemoteCategory(category: AdminCategory): Promise<void>
     nav_label_en: category.navLabelEn ?? null,
     nav_label_ar: category.navLabelAr ?? null,
     nav_destination: category.navDestination ?? `/categories/${category.id}`,
+    image_position: category.imagePosition ?? 'center',
   }, { onConflict: 'legacy_id' });
   if (error) throw new Error('Could not save the category to Supabase.');
   revalidatePath('/');
@@ -208,11 +209,12 @@ export async function attachRemoteProductDocument(productLegacyId: string, asset
   if (error) throw new Error('Could not attach the product document.');
 }
 
-export async function setRemoteCategoryImage(categoryLegacyId: string, assetId: string): Promise<void> {
+export async function setRemoteCategoryImage(categoryLegacyId: string, assetId: string | null): Promise<void> {
   const client = await requireCmsOwner();
   const { data, error } = await client.from('categories').update({ image_asset_id: assetId }).eq('legacy_id', categoryLegacyId).select('id').maybeSingle();
   if (error || !data) throw new Error('Could not update the category image. Save the category first.');
   revalidatePath('/');
+  revalidatePath('/categories');
 }
 
 export async function setRemoteBannerImage(bannerLegacyId: string, assetId: string | null, target: 'desktop' | 'mobile'): Promise<void> {

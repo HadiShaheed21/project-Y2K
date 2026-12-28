@@ -1,13 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import Image from 'next/image';
 import { useStorefrontData } from '@/context/StorefrontDataContext';
-import { useI18n } from '@/lib/i18n';
 import { ProductCard } from '@/ui/products/ProductCard';
 
 export default function HomePage() {
-  const { locale } = useI18n();
   const { products: catalog } = useStorefrontData();
   // The homepage intentionally has one catalog surface. Keep only published
   // products and de-duplicate defensive snapshots by their stable id.
@@ -15,17 +12,12 @@ export default function HomePage() {
     new Map(catalog.filter(product => product.active).map(product => [product.id, product])).values(),
   );
 
-  const section = (title: string, items: typeof products, href: string) => {
+  const section = (title: string, items: typeof products) => {
     if (!items.length) return null;
     return (
       <section className="shop-section studio-collection" key={title}>
         <div className="shop-heading">
-          <div>
-            <p className="collection-number">PROJECT Y2K / COLLECTION</p>
-            <h2>{title}</h2>
-            <p>Objects worth keeping.</p>
-          </div>
-          <Link href={`/${locale}${href}`}>View all ↗</Link>
+          <h2 className="collection-title">{title}</h2>
         </div>
         <div className="shop-grid">
           {items.map(product => (
@@ -61,7 +53,7 @@ export default function HomePage() {
           />
         </picture>
       </section>
-      {section('All Products', products, '/products')}
+      {section('THE COLLECTION', products)}
     </div>
   );
 }

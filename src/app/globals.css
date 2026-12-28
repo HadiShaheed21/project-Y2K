@@ -236,6 +236,18 @@ body {
 .customer-shell .shop-heading h2.collection-title { font-family: Arial, Helvetica, sans-serif; font-style: normal; font-weight: 800; text-transform: uppercase; letter-spacing: .025em; line-height: 1; color: #111; background: none; -webkit-text-fill-color: #111; }
 .customer-shell .shop-heading h2.all-products-title { font-family: Arial, Helvetica, sans-serif; font-style: normal; font-size: 48px; font-weight: 800; text-transform: none; letter-spacing: -.04em; line-height: 1; color: #111; background: none; -webkit-text-fill-color: #111; }
 .customer-shell .shop-heading p.collection-title { margin-top: 10px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; line-height: 1; color: #111; }
+.collection-discovery { border-top: 1px solid #111; }
+.collection-discovery-heading { margin-bottom: 28px; }
+.collection-discovery-heading h2 { font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 800; letter-spacing: .12em; color: #111; }
+.collection-discovery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.collection-discovery-card { display: block; color: #111; text-decoration: none; }
+.collection-discovery-image { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #ececeb; }
+.collection-discovery-image img { transition: transform .45s ease; }
+.collection-discovery-card:hover .collection-discovery-image img { transform: scale(1.035); }
+.collection-discovery-image>span { position: absolute; top: 14px; left: 14px; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-shadow: 0 1px 8px #0008; }
+.collection-discovery-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; }
+.collection-discovery-meta h3 { font-size: clamp(24px, 2.6vw, 38px); font-style: italic; font-weight: 850; letter-spacing: -.06em; text-transform: uppercase; }
+.collection-discovery-meta span { flex: none; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .customer-shell .visit h2 { font-size: clamp(39px, 4vw, 66px); }
 .customer-shell .collection-toolbar h1,
 .customer-shell .interior-heading h1 { font-size: clamp(38px, 4vw, 64px); }
@@ -251,6 +263,10 @@ body {
   .customer-shell .shop-heading h2.collection-title { font-size: clamp(28px, 8vw, 42px); letter-spacing: .015em; }
   .customer-shell .shop-heading h2.all-products-title { font-size: 32px; }
   .customer-shell .shop-heading p.collection-title { margin-top: 8px; font-size: 12px; letter-spacing: .1em; }
+  .collection-discovery { padding-top: 40px; }
+  .collection-discovery-grid { grid-template-columns: 1fr; gap: 32px; }
+  .collection-discovery-heading { margin-bottom: 20px; }
+  .collection-discovery-meta h3 { font-size: 30px; }
   .customer-shell .studio-statement h2 { letter-spacing: -.02em; }
 }
 

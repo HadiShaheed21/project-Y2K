@@ -1,16 +1,26 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useStorefrontData } from '@/context/StorefrontDataContext';
+import { useI18n } from '@/lib/i18n';
 import { ProductCard } from '@/ui/products/ProductCard';
 
 export default function HomePage() {
-  const { products: catalog } = useStorefrontData();
+  const { locale } = useI18n();
+  const { products: catalog, categories } = useStorefrontData();
   // The homepage intentionally has one catalog surface. Keep only published
   // products and de-duplicate defensive snapshots by their stable id.
   const products = Array.from(
     new Map(catalog.filter(product => product.active).map(product => [product.id, product])).values(),
   );
+  const collections = categories
+    .filter(category => category.active)
+    .map(category => ({
+      category,
+      product: products.find(product => product.categoryId === category.id),
+    }))
+    .filter(entry => entry.product);
 
   const section = (items: typeof products) => {
     if (!items.length) return null;
@@ -41,6 +51,28 @@ export default function HomePage() {
     );
   };
 
+  const collectionDiscovery = collections.length ? (
+    <section className="shop-section collection-discovery" aria-labelledby="collection-discovery-title">
+      <div className="collection-discovery-heading">
+        <h2 id="collection-discovery-title">THE COLLECTION</h2>
+      </div>
+      <div className="collection-discovery-grid">
+        {collections.map(({ category, product }, index) => (
+          <Link className="collection-discovery-card" key={category.id} href={`/${locale}/search?category=${encodeURIComponent(category.id)}`}>
+            <div className="collection-discovery-image">
+              <Image src={product!.image} alt={`${category.titleEn} collection`} fill sizes="(max-width: 767px) 100vw, (max-width: 1100px) 50vw, 33vw" className="object-cover" />
+              <span>{String(index + 1).padStart(2, '0')}</span>
+            </div>
+            <div className="collection-discovery-meta">
+              <h3>{category.titleEn}</h3>
+              <span>Explore Collection ↗</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  ) : null;
+
   return (
     <div className="shop-home">
       <section className="landing-hero" aria-label="Project Y2K storefront">
@@ -57,6 +89,7 @@ export default function HomePage() {
         </picture>
       </section>
       {section(products)}
+      {collectionDiscovery}
     </div>
   );
 }

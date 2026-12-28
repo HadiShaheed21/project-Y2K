@@ -12,12 +12,15 @@ export default function HomePage() {
     new Map(catalog.filter(product => product.active).map(product => [product.id, product])).values(),
   );
 
-  const section = (title: string, items: typeof products) => {
+  const section = (items: typeof products) => {
     if (!items.length) return null;
     return (
-      <section className="shop-section studio-collection" key={title}>
-        <div className="shop-heading">
-          <h2 className="collection-title">{title}</h2>
+      <section className="shop-section studio-collection" key="all-products">
+        <div className="shop-heading collection-heading">
+          <div>
+            <h2 className="all-products-title">All Products</h2>
+            <p className="collection-title">THE COLLECTION</p>
+          </div>
         </div>
         <div className="shop-grid">
           {items.map(product => (
@@ -53,7 +56,7 @@ export default function HomePage() {
           />
         </picture>
       </section>
-      {section('THE COLLECTION', products)}
+      {section(products)}
     </div>
   );
 }

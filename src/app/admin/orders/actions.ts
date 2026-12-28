@@ -23,7 +23,17 @@ export async function updateOrderFulfilment(formData: FormData) {
     .update({ fulfilment_status: status, shipping_carrier: carrier || null, tracking_number: tracking || null })
     .eq('id', orderId)
     .eq('reference', reference);
-  if (error) throw new Error('Could not update the order fulfilment details.');
+  if (error) {
+    // Older deployments may not have the additive tracking columns yet. Keep
+    // the update safe and reversible by storing the same metadata in the
+    // existing order delivery JSON until the migration is applied.
+    if (error.code !== '42703' && !/column .* does not exist/i.test(error.message)) throw new Error('Could not update the order fulfilment details.');
+    const { data: existing, error: readError } = await service.from('checkout_orders').select('delivery_details').eq('id', orderId).eq('reference', reference).maybeSingle();
+    if (readError || !existing) throw new Error('Could not update the order fulfilment details.');
+    const details = existing.delivery_details && typeof existing.delivery_details === 'object' ? existing.delivery_details : {};
+    const { error: fallbackError } = await service.from('checkout_orders').update({ delivery_details: { ...details, shipment: { carrier, tracking_number: tracking } } }).eq('id', orderId).eq('reference', reference);
+    if (fallbackError) throw new Error('Could not update the order fulfilment details.');
+  }
   revalidatePath('/admin/orders');
   revalidatePath(`/admin/orders/${encodeURIComponent(reference)}`);
 }

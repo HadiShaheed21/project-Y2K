@@ -11,7 +11,7 @@ import { ManagedImage } from '@/ui/media/ManagedImage';
 import { archiveRemoteProduct, attachRemoteProductMedia, deleteRemoteCategory, getRemoteCmsMode, loadRemoteAdminStore, removeRemoteProductMedia, reorderRemoteProductMedia, saveRemoteCategory, saveRemoteProduct, saveRemoteStoreSettings, setRemoteCategoryImage, setRemoteProductPrimary, setRemoteProductVisibility } from './cms-actions';
 
 type View = 'overview' | 'products' | 'categories' | 'settings';
-type ProductDraft = Pick<AdminProduct, 'id' | 'nameEn' | 'nameAr' | 'categoryId' | 'price' | 'originalPrice' | 'stock' | 'image' | 'active' | 'isBestseller' | 'isNew' | 'featured' | 'trending' | 'flashSale' | 'displayOrder' | 'mediaIds' | 'documents' | 'variants' | 'remoteRevision'>;
+type ProductDraft = Pick<AdminProduct, 'id' | 'nameEn' | 'nameAr' | 'categoryId' | 'price' | 'originalPrice' | 'stock' | 'image' | 'active' | 'isBestseller' | 'isNew' | 'featured' | 'trending' | 'flashSale' | 'displayOrder' | 'mediaIds' | 'mediaAssetIds' | 'documents' | 'variants' | 'remoteRevision'>;
 const blankProduct = (categoryId: string): ProductDraft => ({ id: '', nameEn: '', nameAr: '', categoryId, price: 0.001, originalPrice: 0.001, stock: 0, image: '/images/product-hub.svg', mediaIds: [], documents: [], variants: [], active: false, isBestseller: false, isNew: false, featured: false, trending: false, flashSale: false, displayOrder: 0 });
 
 export default function AdminPage() {
@@ -92,13 +92,14 @@ function VariantManager({ draft, setDraft }: { draft: ProductDraft; setDraft: (d
 function ProductMediaEditor({ draft, setDraft, mode, editing }: { draft: ProductDraft; setDraft: (draft: ProductDraft) => void; mode: string; editing: boolean }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const ids = draft.mediaIds || [];
+  const ids = draft.mediaAssetIds || draft.mediaIds || [];
+  const urls = draft.mediaIds || [];
   const remote = mode === 'remote';
   const refresh = async () => {
     if (!editing || !remote) return;
     const store = await loadRemoteAdminStore();
     const updated = store.products.find((item) => item.id === draft.id);
-    if (updated) setDraft({ ...draft, image: updated.image, mediaIds: updated.mediaIds, remoteRevision: updated.remoteRevision });
+    if (updated) setDraft({ ...draft, image: updated.image, mediaIds: updated.mediaIds, mediaAssetIds: updated.mediaAssetIds, remoteRevision: updated.remoteRevision });
   };
   const run = async (key: string, action: () => Promise<void>, success: string) => {
     if (busy) return;
@@ -110,22 +111,22 @@ function ProductMediaEditor({ draft, setDraft, mode, editing }: { draft: Product
   const remove = (id: string) => {
     if (!window.confirm('Remove image?\n\nThis image will be removed from this listing.')) return;
     if (remote) void run(`remove:${id}`, () => removeRemoteProductMedia(draft.id, id), 'Image removed.');
-    else { const next = ids.filter((item) => item !== id); setDraft({ ...draft, mediaIds: next, image: next[0] ? mediaRef(next[0]) : '' }); setError('Image removed.'); }
+    else { const next = ids.filter((item) => item !== id); setDraft({ ...draft, mediaIds: next, mediaAssetIds: next, image: next[0] ? mediaRef(next[0]) : '' }); setError('Image removed.'); }
   };
   const setPrimary = (id: string) => remote
     ? void run(`primary:${id}`, () => setRemoteProductPrimary(draft.id, id), 'Primary image updated.')
-    : setDraft({ ...draft, mediaIds: [id, ...ids.filter((item) => item !== id)], image: mediaRef(id) });
+    : setDraft({ ...draft, mediaIds: [id, ...ids.filter((item) => item !== id)], mediaAssetIds: [id, ...ids.filter((item) => item !== id)], image: mediaRef(id) });
   const reorder = (from: number, to: number) => {
     if (to < 0 || to >= ids.length || from === to) return;
     const next = [...ids]; [next[from], next[to]] = [next[to], next[from]];
     if (remote) void run('reorder', () => reorderRemoteProductMedia(draft.id, next), 'Gallery order saved.');
-    else setDraft({ ...draft, mediaIds: next, image: mediaRef(next[0]) });
+    else setDraft({ ...draft, mediaIds: next, mediaAssetIds: next, image: mediaRef(next[0]) });
   };
   const upload = async (assetIds: string[]) => {
     if (!editing) { setError('Save the product before attaching images.'); return; }
     await run('upload', async () => { for (const [index, assetId] of assetIds.entries()) await attachRemoteProductMedia(draft.id, assetId, ids.length === 0 && index === 0); }, `${assetIds.length} image${assetIds.length === 1 ? '' : 's'} attached.`);
   };
-  return <fieldset className="mt-4 rounded-xl border border-dashed border-purple-300 bg-white p-3"><legend className="px-1 text-sm font-extrabold">Product image gallery</legend><p className="text-xs text-slate-500">Upload, preview, reorder, replace or remove listing images. Shared Storage files are preserved.</p><div className="mt-3 flex flex-wrap gap-2"><MediaPicker alt={draft.nameEn} label="Upload or choose images" purpose="product" onRemoteSelectMany={upload} onSelect={(item) => { if (ids.includes(item.id)) return; const next = [...ids, item.id]; setDraft({ ...draft, mediaIds: next, image: mediaRef(next[0]) }); }} /></div>{error && <p role="status" className="mt-2 text-xs font-semibold text-purple-700">{error}</p>}{busy && <p className="mt-2 text-xs font-semibold text-slate-500">Saving image changes…</p>}<div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{ids.map((id, index) => <div key={id} draggable={remote} onDragStart={(event) => event.dataTransfer.setData('text/plain', String(index))} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const from = Number(event.dataTransfer.getData('text/plain')); reorder(from, index); }} className="rounded-xl border border-slate-200 p-2"><div className="relative aspect-square rounded-lg bg-slate-50"><ManagedImage src={id.startsWith('/') || id.startsWith('https://') ? id : mediaRef(id)} alt={draft.nameEn} fill className="object-contain p-1" /></div><div className="mt-2 flex flex-wrap gap-1"><span className="text-[10px] font-bold text-slate-500">{index === 0 ? 'PRIMARY' : `IMAGE ${index + 1}`}</span><button type="button" disabled={Boolean(busy) || index === 0} onClick={() => reorder(index, index - 1)} className="rounded bg-slate-100 px-1.5 py-1 text-[10px] font-bold disabled:opacity-30">Left</button><button type="button" disabled={Boolean(busy) || index === ids.length - 1} onClick={() => reorder(index, index + 1)} className="rounded bg-slate-100 px-1.5 py-1 text-[10px] font-bold disabled:opacity-30">Right</button><button type="button" disabled={Boolean(busy) || index === 0} onClick={() => setPrimary(id)} className="rounded bg-purple-50 px-1.5 py-1 text-[10px] font-bold text-purple-700 disabled:opacity-30">Set primary</button><button type="button" disabled={Boolean(busy)} onClick={() => remove(id)} className="rounded bg-red-50 px-1.5 py-1 text-[10px] font-bold text-red-700 disabled:opacity-30" aria-label={`Remove ${draft.nameEn} image ${index + 1}`}>🗑 Remove</button></div></div>)}</div></fieldset>;
+  return <fieldset className="mt-4 rounded-xl border border-dashed border-purple-300 bg-white p-3"><legend className="px-1 text-sm font-extrabold">Product image gallery</legend><p className="text-xs text-slate-500">Upload, preview, reorder, replace or remove listing images. Shared Storage files are preserved.</p><div className="mt-3 flex flex-wrap gap-2"><MediaPicker alt={draft.nameEn} label="Upload or choose images" purpose="product" onRemoteSelectMany={upload} onSelect={(item) => { if (ids.includes(item.id)) return; const next = [...ids, item.id]; setDraft({ ...draft, mediaIds: next, mediaAssetIds: next, image: mediaRef(next[0]) }); }} /></div>{error && <p role="status" className="mt-2 text-xs font-semibold text-purple-700">{error}</p>}{busy && <p className="mt-2 text-xs font-semibold text-slate-500">Saving image changes…</p>}<div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{ids.map((id, index) => <div key={id} draggable={remote} onDragStart={(event) => event.dataTransfer.setData('text/plain', String(index))} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { const from = Number(event.dataTransfer.getData('text/plain')); reorder(from, index); }} className="rounded-xl border border-slate-200 p-2"><div className="relative aspect-square rounded-lg bg-slate-50"><ManagedImage src={urls[index] || (id.startsWith('/') || id.startsWith('https://') ? id : mediaRef(id))} alt={draft.nameEn} fill className="object-contain p-1" /></div><div className="mt-2 flex flex-wrap gap-1"><span className="text-[10px] font-bold text-slate-500">{index === 0 ? 'PRIMARY' : `IMAGE ${index + 1}`}</span><button type="button" disabled={Boolean(busy) || index === 0} onClick={() => reorder(index, index - 1)} className="rounded bg-slate-100 px-1.5 py-1 text-[10px] font-bold disabled:opacity-30">Left</button><button type="button" disabled={Boolean(busy) || index === ids.length - 1} onClick={() => reorder(index, index + 1)} className="rounded bg-slate-100 px-1.5 py-1 text-[10px] font-bold disabled:opacity-30">Right</button><button type="button" disabled={Boolean(busy) || index === 0} onClick={() => setPrimary(id)} className="rounded bg-purple-50 px-1.5 py-1 text-[10px] font-bold text-purple-700 disabled:opacity-30">Set primary</button><button type="button" disabled={Boolean(busy)} onClick={() => remove(id)} className="rounded bg-red-50 px-1.5 py-1 text-[10px] font-bold text-red-700 disabled:opacity-30" aria-label={`Remove ${draft.nameEn} image ${index + 1}`}>🗑 Remove</button></div></div>)}</div></fieldset>;
 }
 
 function CategoryManager({ store, update, mode, refreshRemote, setNotice }: { store: AdminStoreData; update: (next: AdminStoreData, message?: string) => void; mode: string; refreshRemote: () => Promise<void>; setNotice: (message: string) => void }) {

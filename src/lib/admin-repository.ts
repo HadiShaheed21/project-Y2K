@@ -29,6 +29,8 @@ export interface AdminProduct extends Product {
   displayOrder?: number;
   stock: number;
   mediaIds?: string[];
+  /** Supabase media asset UUIDs used only for admin mutations. */
+  mediaAssetIds?: string[];
   documents?: Array<{ mediaId: string; label: string }>;
   variants?: AdminVariant[];
 }

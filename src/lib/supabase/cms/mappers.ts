@@ -78,7 +78,8 @@ export function mapCmsSnapshotToLocalShape(snapshot: CmsPublicSnapshot | CmsAdmi
     const media = snapshot.productMedia
       .filter((item) => item.product_id === product.id)
       .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order);
-    const mediaIds = media.map((item) => productMediaUrl(product.id, item.media_asset_id));
+    const mediaAssetIds = media.map((item) => item.media_asset_id);
+    const mediaIds = mediaAssetIds.map((assetId) => productMediaUrl(product.id, assetId));
     const documents = snapshot.documents
       .filter((document) => document.product_id === product.id)
       .sort((a, b) => a.display_order - b.display_order)
@@ -108,6 +109,7 @@ export function mapCmsSnapshotToLocalShape(snapshot: CmsPublicSnapshot | CmsAdmi
       displayOrder: product.display_order,
       stock: product.stock,
       mediaIds,
+      mediaAssetIds,
       documents,
       variants,
     };

@@ -23,7 +23,7 @@ export default function HomePage() {
       <section className="shop-section studio-collection" key="all-products">
         <div className="shop-heading collection-heading">
           <div>
-            <h2 className="all-products-title">All Products</h2>
+            <h2 className="all-products-title">Featured Products</h2>
             <p className="collection-title">THE COLLECTION</p>
           </div>
         </div>

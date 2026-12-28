@@ -255,6 +255,13 @@ body {
 .collection-discovery-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 14px; }
 .collection-discovery-meta h3 { font-size: clamp(24px, 2.6vw, 38px); font-style: italic; font-weight: 850; letter-spacing: -.06em; text-transform: uppercase; }
 .collection-discovery-meta span { flex: none; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+@media (min-width: 1024px) {
+  .shop-home .collection-discovery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .shop-home .collection-discovery-image { aspect-ratio: 4 / 5; }
+  .shop-home .collection-discovery-image img { object-fit: contain; }
+  .shop-home .collection-discovery-meta { padding-top: 10px; }
+  .shop-home .collection-discovery-meta h3 { font-size: clamp(20px, 2vw, 30px); }
+}
 .customer-shell .visit h2 { font-size: clamp(39px, 4vw, 66px); }
 .customer-shell .collection-toolbar h1,
 .customer-shell .interior-heading h1 { font-size: clamp(38px, 4vw, 64px); }

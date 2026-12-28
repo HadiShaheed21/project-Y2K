@@ -1,5 +1,6 @@
 import { getPaymentServiceClient, PaymentConfigurationError } from '@/lib/payments/server';
 import { formatInr } from '@/lib/currency';
+import Link from 'next/link';
 
 type OrderRow = { reference: string; created_at: string; payment_status: string; fulfilment_status: string; total_paise: number; currency: string };
 
@@ -17,5 +18,5 @@ async function loadOrders(): Promise<{ orders?: OrderRow[]; error?: string }> {
 export default async function AdminOrdersPage() {
   const result = await loadOrders();
   if (result.error) return <main className="interior-page"><section className="brand-empty"><h1>Orders unavailable</h1><p>{result.error}</p></section></main>;
-  return <main className="interior-page"><header className="interior-heading"><div><p>PROJECT Y2K / ADMIN</p><h1>Orders</h1></div></header><section className="bag-summary"><div className="order-admin-head"><strong>Reference</strong><strong>Payment</strong><strong>Fulfilment</strong><strong>Total</strong></div>{result.orders?.length ? result.orders.map(order => <div className="order-admin-row" key={order.reference}><span>{order.reference}<small>{new Date(order.created_at).toLocaleString('en-IN')}</small></span><span>{order.payment_status}</span><span>{order.fulfilment_status}</span><strong>{formatInr(Number(order.total_paise) / 100)}</strong></div>) : <p>No orders yet.</p>}</section></main>;
+  return <main className="interior-page"><header className="interior-heading"><div><p>PROJECT Y2K / ADMIN</p><h1>Orders</h1></div></header><section className="bag-summary"><div className="order-admin-head"><strong>Reference</strong><strong>Payment</strong><strong>Fulfilment</strong><strong>Total</strong></div>{result.orders?.length ? result.orders.map(order => <Link className="order-admin-row" key={order.reference} href={`/admin/orders/${encodeURIComponent(order.reference)}`}><span>{order.reference}<small>{new Date(order.created_at).toLocaleString('en-IN')}</small></span><span>{order.payment_status}</span><span>{order.fulfilment_status}</span><strong>{formatInr(Number(order.total_paise) / 100)}</strong></Link>) : <p>No orders yet.</p>}</section></main>;
 }

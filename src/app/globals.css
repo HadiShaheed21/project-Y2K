@@ -231,6 +231,9 @@ body {
 .account-actions a { font-size: 13px; font-weight: 700; border-bottom: 1px solid #d7dae2; padding-bottom: 12px; }
 .account-message { position: sticky; bottom: 20px; background: #111; color: white; padding: 12px 18px; margin-top: 18px; font-size: 13px; }
 .checkout-layout select { border: 1px solid #ddd; padding: 12px; background: #fff; font-size: 13px; }
+.admin-order-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+.admin-order-actions button, .admin-order-actions a { border: 1px solid #ddd; background: #fff; color: #111; padding: 9px 12px; font-size: 11px; font-weight: 700; text-decoration: none; }
+@media print { .shop-nav, .admin-order-actions, .admin-order-form, .y2k-footer { display: none !important; } .interior-page { padding: 20px !important; } }
 @media (max-width: 760px) { .account-dashboard { padding: 28px 16px 120px; } .account-dashboard-grid { grid-template-columns: 1fr; } .account-form-row { grid-template-columns: 1fr; } }
 .customer-shell .shop-heading h2 { font-size: clamp(35px, 3.5vw, 58px); }
 .customer-shell .shop-heading h2.collection-title { font-family: Arial, Helvetica, sans-serif; font-style: normal; font-weight: 800; text-transform: uppercase; letter-spacing: .025em; line-height: 1; color: #111; background: none; -webkit-text-fill-color: #111; }

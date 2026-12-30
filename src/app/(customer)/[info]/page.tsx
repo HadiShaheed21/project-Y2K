@@ -12,7 +12,7 @@ const pages: Record<string, { title: string; eyebrow: string; body: string; draf
   updates: { title: 'WHAT COMES NEXT.', eyebrow: 'UPDATES / THE PROJECT', body: 'New finds and project updates will appear here when available.' },
   privacy: { title: 'PRIVACY POLICY', eyebrow: 'INFORMATION / DRAFT', body: 'This policy is a draft and has not yet been approved. Contact details and data practices will be published when confirmed.', draft: true },
   terms: { title: 'TERMS & CONDITIONS', eyebrow: 'INFORMATION / DRAFT', body: 'These terms are a draft and have not yet been approved. Final terms will be published when confirmed.', draft: true },
-  shipping: { title: 'SHIPPING', eyebrow: 'INFORMATION / DRAFT', body: 'Shipping information is a draft. Delivery areas, charges and timelines have not yet been confirmed.', draft: true },
+  shipping: { title: 'SHIPPING', eyebrow: 'CUSTOMER CARE / DELIVERY', body: 'From our collection to your doorstep.' },
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ info: string }> }): Promise<Metadata> {
@@ -44,9 +44,24 @@ function ReturnsPolicy() {
   </main>;
 }
 
+function ShippingPolicy() {
+  const whatsapp = 'https://wa.me/919074571274?text=Hello%20Project%20Y2K%2C%20I%20need%20help%20with%20shipping.';
+  const sections = [
+    ['01', 'Delivery timeline', 'We aim to deliver your order within 3–5 business days from the date your order is confirmed. Delivery times may vary depending on your location, courier availability, public holidays and unforeseen circumstances. Remote locations may require additional delivery time.'],
+    ['02', 'Order processing', 'Once your payment is confirmed, our team begins preparing your order for dispatch. Every item is carefully checked and packed before being handed over to our delivery partner.'],
+    ['03', 'Shipping charges', 'Applicable shipping charges are calculated and displayed during checkout before you complete your payment.'],
+    ['04', 'Track your order', 'Once your order has been dispatched, you can find your courier partner and tracking details in your account under My Orders, when available. Tracking information may take some time to become active after dispatch.'],
+    ['05', 'Delivery address', 'Please ensure that your full name, mobile number, delivery address and PIN code are entered correctly during checkout. If you need to correct your delivery address, contact our support team as soon as possible. Address changes may no longer be possible after dispatch.'],
+    ['06', 'Delayed deliveries', 'Although we aim to deliver every order within the estimated timeframe, delays may occasionally occur due to weather, transportation disruptions, public holidays or courier-related issues. If your order has not arrived within the expected delivery period, please contact our support team with your order ID.'],
+    ['07', 'Damaged or incorrect items', 'Please inspect your package upon delivery. We recommend recording a continuous unboxing video before opening the parcel to help us investigate any damage during transit. Report damaged or incorrect items within 3 days of delivery through WhatsApp.'],
+  ];
+  return <main className="policy-page"><header className="policy-header"><p>PROJECT Y2K / CUSTOMER CARE</p><h1>SHIPPING</h1><p className="policy-intro">From our collection to your doorstep.</p></header><div className="policy-layout"><article className="policy-copy">{sections.map(([number, title, body]) => <PolicySection number={number} title={title} key={number}><p>{body}</p></PolicySection>)}<PolicySection number="08" title="Need help?"><p>For shipping enquiries, delivery updates or assistance with your order, contact us on WhatsApp.</p><a href={whatsapp} target="_blank" rel="noreferrer" className="policy-whatsapp">CONTACT US ON WHATSAPP ↗</a><p className="policy-phone">+91 90745 71274</p></PolicySection></article><aside className="policy-aside"><div className="policy-contact"><p className="policy-kicker">CUSTOMER SUPPORT</p><h2>Estimated delivery</h2><p>Most orders arrive within 3–5 business days after confirmation.</p><a href={whatsapp} target="_blank" rel="noreferrer" className="policy-whatsapp">CONTACT US ON WHATSAPP ↗</a></div><nav className="policy-nav" aria-label="Policy links"><p>INFORMATION</p><Link href="/en/returns">Returns &amp; Exchanges</Link><Link href="/en/privacy">Privacy policy</Link><Link href="/en/terms">Terms &amp; conditions</Link></nav></aside></div></main>;
+}
+
 export default async function InfoPage({ params }: { params: Promise<{ info: string }> }) {
   const { info } = await params;
   if (info === 'returns') return <ReturnsPolicy />;
+  if (info === 'shipping') return <ShippingPolicy />;
   const page = pages[info];
   if (!page) notFound();
   return <main className="info-page"><div className="info-copy"><p>{page.eyebrow}</p><h1>{page.title}</h1><div className="info-rule" /><p className="info-body">{page.body}</p>{page.draft && <p className="info-draft">DRAFT · NOT A FINAL POLICY</p>}<Link href="/en/products">Explore the collection ↗</Link></div>{(info === 'about' || info === 'updates') && <div className="info-photo"><Image src={info === 'about' ? '/images/y2k/streetwear.jpg' : '/images/y2k/watch-alt.jpg'} alt="Editorial photograph" fill sizes="(max-width:767px) 100vw, 50vw" className="object-cover" /></div>}</main>;
